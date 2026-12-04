@@ -23,8 +23,12 @@ const (
 	defaultFfprobe  = "ffprobe"
 )
 
-// version is stamped at build time with -ldflags.
-var version = "dev"
+// version, commit and buildTime are stamped at build time with -ldflags.
+var (
+	version   = "dev"
+	commit    = "unknown" //nolint:gochecknoglobals // set by -ldflags
+	buildTime string      //nolint:gochecknoglobals // set by -ldflags
+)
 
 type config struct {
 	db       string

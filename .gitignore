@@ -2,6 +2,7 @@
 /cover.out
 /.build/canonical-golangci.yaml
 /.build/golangci.yaml
+/.build/govulncheck.sh
 /.build/cover-core.out
 /vendor
 /.env

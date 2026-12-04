@@ -50,7 +50,7 @@ func scrape(t *testing.T, m *metrics.Metrics) string {
 func TestMetrics_ExposesEverySeriesSection24Names(t *testing.T) {
 	t.Parallel()
 
-	m := metrics.New()
+	m := metrics.New("1.2.3", "abc1234")
 
 	m.JobObserved(domain.JobQueued, domain.KindOf(domain.LabelVideo), domain.OriginManual)
 	m.JobFailed(domain.FailFfmpeg)
@@ -97,7 +97,7 @@ func TestMetrics_ExposesEverySeriesSection24Names(t *testing.T) {
 func TestMetrics_BytesSavedGoesNegative(t *testing.T) {
 	t.Parallel()
 
-	m := metrics.New()
+	m := metrics.New("1.2.3", "abc1234")
 	m.SetBytes(100, 160, -60)
 
 	require.Contains(t, scrape(t, m), "codarr_bytes_saved_total -60")
@@ -106,7 +106,7 @@ func TestMetrics_BytesSavedGoesNegative(t *testing.T) {
 func TestMetrics_PlanKindGaugeReportsZeroesForEmptyKinds(t *testing.T) {
 	t.Parallel()
 
-	m := metrics.New()
+	m := metrics.New("1.2.3", "abc1234")
 	m.SetFilesByPlanKind(map[domain.Kind]int{domain.KindOf(domain.LabelRemux): 3, domain.KindOf(domain.LabelVideo): 1})
 	m.SetFilesByPlanKind(map[domain.Kind]int{domain.KindOf(domain.LabelRemux): 3})
 
@@ -119,7 +119,7 @@ func TestMetrics_PlanKindGaugeReportsZeroesForEmptyKinds(t *testing.T) {
 func TestMetrics_ForgetArrDropsTheSeries(t *testing.T) {
 	t.Parallel()
 
-	m := metrics.New()
+	m := metrics.New("1.2.3", "abc1234")
 	m.SetArrUp("sonarr-anime", false)
 	require.Contains(t, scrape(t, m), `codarr_arr_up{instance="sonarr-anime"}`)
 
@@ -130,7 +130,7 @@ func TestMetrics_ForgetArrDropsTheSeries(t *testing.T) {
 func TestRefresher_SetsGaugesFromTheStore(t *testing.T) {
 	t.Parallel()
 
-	m := metrics.New()
+	m := metrics.New("1.2.3", "abc1234")
 	src := fakeSource{
 		jobs:  map[domain.JobState]int{domain.JobQueued: 5, domain.JobAwaitingStreamEnd: 2},
 		kinds: map[domain.Kind]int{domain.KindSkip: 900, domain.KindOf(domain.LabelAudio): 7},
@@ -158,7 +158,7 @@ func TestRefresher_SetsGaugesFromTheStore(t *testing.T) {
 func TestRefresher_StoreFailureKeepsTheLastValues(t *testing.T) {
 	t.Parallel()
 
-	m := metrics.New()
+	m := metrics.New("1.2.3", "abc1234")
 	m.SetQueueDepth(11)
 
 	job := jobmetrics.New(m.Registry(), metrics.Namespace, "metrics_refresh")
@@ -173,7 +173,14 @@ func TestRefresher_StoreFailureKeepsTheLastValues(t *testing.T) {
 func TestMetrics_HandlerServesTheRuntimeCollectorsToo(t *testing.T) {
 	t.Parallel()
 
-	body := scrape(t, metrics.New())
+	body := scrape(t, metrics.New("1.2.3", "abc1234"))
 	require.Contains(t, body, "go_goroutines")
 	require.Contains(t, body, "go_build_info")
+}
+
+func TestMetrics_BuildInfoCarriesTheRelease(t *testing.T) {
+	t.Parallel()
+
+	body := scrape(t, metrics.New("115", "abc1234"))
+	require.Contains(t, body, `codarr_build_info{commit="abc1234",version="115"} 1`)
 }

@@ -15,9 +15,9 @@ RUN npm run build
 # from buildx), so no QEMU emulation is needed.
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS build
 ARG TARGETOS TARGETARCH
-# The release workflow passes the release version. .dockerignore drops .git, so the
-# binary cannot read it from VCS info.
-ARG VERSION=dev
+# The release workflow passes the release version, the commit sha and the build time.
+# .dockerignore drops .git, so the binary cannot read them from VCS info.
+ARG VERSION=dev COMMIT=unknown BUILD_TIME=
 WORKDIR /src
 
 COPY go.mod go.sum ./
@@ -29,7 +29,7 @@ COPY --from=web /src/internal/web/dist ./internal/web/dist
 RUN --mount=type=cache,target=/root/.cache/go-build,id=go-build-$TARGETARCH \
     --mount=type=cache,target=/go/pkg/mod,id=go-mod \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /codarr ./cmd/codarr
+    go build -trimpath -ldflags="-s -w -X main.version=${VERSION} -X main.commit=${COMMIT} -X main.buildTime=${BUILD_TIME}" -o /codarr ./cmd/codarr
 
 # --- runtime ---
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e

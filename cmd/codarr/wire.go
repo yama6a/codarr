@@ -228,10 +228,11 @@ func mustPlexAuth() *plex.Auth {
 	return auth
 }
 
-// buildInfo prefers the version stamped by the image build. The module version only
-// fills in for a binary built with go install.
+// buildInfo prefers the values stamped by the image build. The VCS data of the Go
+// toolchain and the module version only fill in for a binary built without them.
 func buildInfo() api.Build {
-	out := api.Build{Version: version, Commit: "unknown", GoVersion: runtime.Version()}
+	out := api.Build{Version: version, Commit: commit, GoVersion: runtime.Version()}
+	out.BuiltAt, _ = time.Parse(time.RFC3339, buildTime)
 
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
@@ -245,10 +246,12 @@ func buildInfo() api.Build {
 	for _, s := range info.Settings {
 		switch s.Key {
 		case "vcs.revision":
-			out.Commit = s.Value
+			if out.Commit == "unknown" {
+				out.Commit = s.Value
+			}
 		case "vcs.time":
-			if t, err := time.Parse(time.RFC3339, s.Value); err == nil {
-				out.BuiltAt = t
+			if out.BuiltAt.IsZero() {
+				out.BuiltAt, _ = time.Parse(time.RFC3339, s.Value)
 			}
 		}
 	}

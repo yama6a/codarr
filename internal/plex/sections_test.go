@@ -39,7 +39,7 @@ func TestSections_SendsTheTokenAsAHeader(t *testing.T) {
 
 	require.Equal(t, []recorded{
 		{Method: http.MethodGet, Path: "/library/sections", Token: testToken, Accept: "application/json"},
-	}, s.seen())
+	}, seen(s))
 }
 
 func TestSections_IsCachedUntilTheTTLExpires(t *testing.T) {
@@ -57,13 +57,13 @@ func TestSections_IsCachedUntilTheTTLExpires(t *testing.T) {
 
 	_, err = c.Sections(context.Background())
 	require.NoError(t, err)
-	require.Equal(t, 1, s.count())
+	require.Len(t, s.Requests(), 1)
 
 	fake.Advance(time.Minute)
 
 	_, err = c.Sections(context.Background())
 	require.NoError(t, err)
-	require.Equal(t, 2, s.count())
+	require.Len(t, s.Requests(), 2)
 }
 
 func TestSections_InvalidateForcesAReread(t *testing.T) {
@@ -79,7 +79,7 @@ func TestSections_InvalidateForcesAReread(t *testing.T) {
 
 	_, err = c.Sections(context.Background())
 	require.NoError(t, err)
-	require.Equal(t, 2, s.count())
+	require.Len(t, s.Requests(), 2)
 }
 
 func TestResolve_PicksTheSectionWhoseLocationContainsThePath(t *testing.T) {
@@ -130,7 +130,7 @@ func TestResolve_RejectsARelativePath(t *testing.T) {
 
 	_, err := c.Resolve(context.Background(), "media/yama/movies/x.mkv")
 	require.Error(t, err)
-	require.Equal(t, 0, s.count())
+	require.Empty(t, s.Requests())
 }
 
 // /media never resolves inside /media-archive: prefixes are compared by whole

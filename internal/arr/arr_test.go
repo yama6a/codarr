@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -13,6 +12,7 @@ import (
 	"github.com/yama6a/codarr/internal/arr"
 	"github.com/yama6a/codarr/internal/pkg/clock"
 	"github.com/yama6a/codarr/internal/pkg/domain"
+	"github.com/yama6a/gokit/v2/fakehttp"
 	"go.uber.org/zap"
 )
 
@@ -127,30 +127,16 @@ func TestTest_ExplainsAnUnreachableInstance(t *testing.T) {
 func TestTransport_RetriesA5xxAndSucceeds(t *testing.T) {
 	t.Parallel()
 
-	var calls atomic.Int32
-
-	s := newServer(t, nil)
-	s.handler = func(w http.ResponseWriter, r *http.Request) bool {
-		if r.URL.Path != "/api/v3/system/status" {
-			return false
-		}
-
-		if calls.Add(1) < 3 {
-			w.WriteHeader(http.StatusBadGateway)
-
-			return true
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(fixture("radarr_system_status.json"))
-
-		return true
-	}
+	s := newServer(t, map[string]route{
+		"GET /api/v3/system/status": {fixture: "radarr_system_status.json"},
+	})
+	s.FailNext(http.MethodGet, "/api/v3/system/status", fakehttp.Reply{Status: http.StatusBadGateway})
+	s.FailNext(http.MethodGet, "/api/v3/system/status", fakehttp.Reply{Status: http.StatusBadGateway})
 
 	c := newClient(t, s, radarrYama(), radarrMapper())
 
 	require.True(t, c.Test(context.Background()).OK)
-	require.Equal(t, int32(3), calls.Load())
+	require.Len(t, s.Find(http.MethodGet, "/api/v3/system/status"), 3)
 }
 
 func TestTransport_NeverRetriesA4xx(t *testing.T) {
@@ -163,7 +149,7 @@ func TestTransport_NeverRetriesA4xx(t *testing.T) {
 
 	_, err := c.RootFolders(context.Background())
 	require.ErrorIs(t, err, arr.ErrUnauthorized)
-	require.Equal(t, 1, s.count())
+	require.Len(t, s.Requests(), 1)
 }
 
 func TestTransport_ReportsUnreadableJSON(t *testing.T) {
@@ -204,5 +190,5 @@ func TestTransport_KeepsTheAPIKeyOutOfErrors(t *testing.T) {
 	_, err := c.RootFolders(context.Background())
 	require.Error(t, err)
 	require.NotContains(t, err.Error(), testAPIKey)
-	require.Equal(t, testAPIKey, s.seen()[0].APIKey)
+	require.Equal(t, testAPIKey, seen(s)[0].APIKey)
 }

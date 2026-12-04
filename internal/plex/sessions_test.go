@@ -36,7 +36,7 @@ func TestSessions_ReadsTheFileStraightOffADirectPlaySession(t *testing.T) {
 		LocalPaths:  []string{moviePath},
 	}}, got)
 
-	require.Equal(t, 1, s.count())
+	require.Len(t, s.Requests(), 1)
 }
 
 // plan.md 16.1: a transcoding session's Part carries no file attribute, so the
@@ -91,7 +91,7 @@ func TestSessions_IsNeverServedFromCache(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	require.Equal(t, 3, s.count())
+	require.Len(t, s.Requests(), 3)
 }
 
 func TestSessions_ReusesTheItemLookupUntilItsTTLExpires(t *testing.T) {
@@ -114,7 +114,7 @@ func TestSessions_ReusesTheItemLookupUntilItsTTLExpires(t *testing.T) {
 
 	metadataCalls := 0
 
-	for _, r := range s.seen() {
+	for _, r := range seen(s) {
 		if r.Path == "/library/metadata/1477" {
 			metadataCalls++
 		}
@@ -129,7 +129,7 @@ func TestSessions_ReusesTheItemLookupUntilItsTTLExpires(t *testing.T) {
 
 	metadataCalls = 0
 
-	for _, r := range s.seen() {
+	for _, r := range seen(s) {
 		if r.Path == "/library/metadata/1477" {
 			metadataCalls++
 		}
@@ -207,7 +207,7 @@ func TestIsStreaming_RejectsARelativePath(t *testing.T) {
 
 	_, _, err := c.IsStreaming(context.Background(), "relative/path.mkv")
 	require.Error(t, err)
-	require.Equal(t, 0, s.count())
+	require.Empty(t, s.Requests())
 }
 
 // An unanswerable Plex is an error here, never a false "not streaming". promote

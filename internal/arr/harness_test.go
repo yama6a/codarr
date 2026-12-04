@@ -1,12 +1,10 @@
 package arr_test
 
 import (
-	"io"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"sync"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,6 +13,7 @@ import (
 	"github.com/yama6a/codarr/internal/pkg/clock"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/pathmap"
+	"github.com/yama6a/gokit/v2/fakehttp"
 	"go.uber.org/zap"
 )
 
@@ -26,6 +25,15 @@ type route struct {
 	body    string
 }
 
+func (rt route) reply() fakehttp.Reply {
+	body := rt.body
+	if rt.fixture != "" {
+		body = string(fixture(rt.fixture))
+	}
+
+	return fakehttp.Reply{Status: rt.status, Header: http.Header{"Content-Type": {"application/json"}}, Body: body}
+}
+
 type recorded struct {
 	Method string
 	Path   string
@@ -34,77 +42,37 @@ type recorded struct {
 	Body   string
 }
 
-type server struct {
-	*httptest.Server
+func newRoutes(routes map[string]route) *fakehttp.Routes {
+	rs := &fakehttp.Routes{}
+	for key, rt := range routes {
+		method, path, _ := strings.Cut(key, " ")
+		rs.On(method, path, rt.reply())
+	}
 
-	mu       sync.Mutex
-	routes   map[string]route
-	requests []recorded
-	handler  func(w http.ResponseWriter, r *http.Request) bool
+	return rs
 }
 
-func newServer(t *testing.T, routes map[string]route) *server {
+func newServer(t *testing.T, routes map[string]route) *fakehttp.Server {
 	t.Helper()
 
-	s := &server{routes: routes}
-	s.Server = httptest.NewServer(http.HandlerFunc(s.serve))
-	t.Cleanup(s.Close)
-
-	return s
+	return fakehttp.New(t, newRoutes(routes))
 }
 
-func (s *server) serve(w http.ResponseWriter, r *http.Request) {
-	body, _ := io.ReadAll(r.Body)
+func seen(s *fakehttp.Server) []recorded {
+	reqs := s.Requests()
+	out := make([]recorded, 0, len(reqs))
 
-	s.mu.Lock()
-	s.requests = append(s.requests, recorded{
-		Method: r.Method,
-		Path:   r.URL.Path,
-		APIKey: r.Header.Get("X-Api-Key"),
-		Accept: r.Header.Get("Accept"),
-		Body:   string(body),
-	})
-	handler := s.handler
-	rt, ok := s.routes[r.Method+" "+r.URL.Path]
-	s.mu.Unlock()
-
-	if handler != nil && handler(w, r) {
-		return
+	for _, r := range reqs {
+		out = append(out, recorded{
+			Method: r.Method,
+			Path:   r.Path,
+			APIKey: r.Header.Get("X-Api-Key"),
+			Accept: r.Header.Get("Accept"),
+			Body:   string(r.Body),
+		})
 	}
 
-	if !ok {
-		w.WriteHeader(http.StatusNotFound)
-
-		return
-	}
-
-	if rt.status == 0 {
-		rt.status = http.StatusOK
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(rt.status)
-
-	switch {
-	case rt.fixture != "":
-		_, _ = w.Write(fixture(rt.fixture))
-	case rt.body != "":
-		_, _ = w.Write([]byte(rt.body))
-	}
-}
-
-func (s *server) seen() []recorded {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	return append([]recorded(nil), s.requests...)
-}
-
-func (s *server) count() int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	return len(s.requests)
+	return out
 }
 
 func fixture(name string) []byte {
@@ -146,7 +114,7 @@ func sonarrMapper() *pathmap.Mapper {
 	return pathmap.New([]domain.PathMapping{{Local: "/media/yama/tv", Remote: "/media"}})
 }
 
-func newClient(t *testing.T, s *server, instance domain.ArrInstance, mapper *pathmap.Mapper) *arr.API {
+func newClient(t *testing.T, s *fakehttp.Server, instance domain.ArrInstance, mapper *pathmap.Mapper) *arr.API {
 	t.Helper()
 
 	instance.BaseURL = s.URL

@@ -3,10 +3,9 @@ package plex_test
 import (
 	"maps"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"sync"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,6 +14,7 @@ import (
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/pathmap"
 	"github.com/yama6a/codarr/internal/plex"
+	"github.com/yama6a/gokit/v2/fakehttp"
 	"go.uber.org/zap"
 )
 
@@ -26,6 +26,15 @@ type route struct {
 	body    string
 }
 
+func (rt route) reply() fakehttp.Reply {
+	body := rt.body
+	if rt.fixture != "" {
+		body = string(readFixture(rt.fixture))
+	}
+
+	return fakehttp.Reply{Status: rt.status, Header: http.Header{"Content-Type": {"application/json"}}, Body: body}
+}
+
 // recorded is one request the server saw, minus anything secret.
 type recorded struct {
 	Method string
@@ -35,75 +44,37 @@ type recorded struct {
 	Accept string
 }
 
-type server struct {
-	*httptest.Server
+func newRoutes(routes map[string]route) *fakehttp.Routes {
+	rs := &fakehttp.Routes{}
+	for key, rt := range routes {
+		method, path, _ := strings.Cut(key, " ")
+		rs.On(method, path, rt.reply())
+	}
 
-	mu       sync.Mutex
-	routes   map[string]route
-	requests []recorded
-	handler  func(w http.ResponseWriter, r *http.Request) bool
+	return rs
 }
 
-func newServer(t *testing.T, routes map[string]route) *server {
+func newServer(t *testing.T, routes map[string]route) *fakehttp.Server {
 	t.Helper()
 
-	s := &server{routes: routes}
-	s.Server = httptest.NewServer(http.HandlerFunc(s.serve))
-	t.Cleanup(s.Close)
-
-	return s
+	return fakehttp.New(t, newRoutes(routes))
 }
 
-func (s *server) serve(w http.ResponseWriter, r *http.Request) {
-	s.mu.Lock()
-	s.requests = append(s.requests, recorded{
-		Method: r.Method,
-		Path:   r.URL.Path,
-		Query:  r.URL.RawQuery,
-		Token:  r.Header.Get("X-Plex-Token"),
-		Accept: r.Header.Get("Accept"),
-	})
-	handler := s.handler
-	rt, ok := s.routes[r.Method+" "+r.URL.Path]
-	s.mu.Unlock()
+func seen(s *fakehttp.Server) []recorded {
+	reqs := s.Requests()
+	out := make([]recorded, 0, len(reqs))
 
-	if handler != nil && handler(w, r) {
-		return
+	for _, r := range reqs {
+		out = append(out, recorded{
+			Method: r.Method,
+			Path:   r.Path,
+			Query:  r.RawQuery,
+			Token:  r.Header.Get("X-Plex-Token"),
+			Accept: r.Header.Get("Accept"),
+		})
 	}
 
-	if !ok {
-		w.WriteHeader(http.StatusNotFound)
-
-		return
-	}
-
-	if rt.status == 0 {
-		rt.status = http.StatusOK
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(rt.status)
-
-	switch {
-	case rt.fixture != "":
-		_, _ = w.Write(readFixture(rt.fixture))
-	case rt.body != "":
-		_, _ = w.Write([]byte(rt.body))
-	}
-}
-
-func (s *server) seen() []recorded {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	return append([]recorded(nil), s.requests...)
-}
-
-func (s *server) count() int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	return len(s.requests)
+	return out
 }
 
 func readFixture(name string) []byte {
@@ -128,7 +99,7 @@ func merge(dst map[string]route, src map[string]route) map[string]route {
 	return dst
 }
 
-func newClient(t *testing.T, s *server, mutate func(*plex.Config)) *plex.Client {
+func newClient(t *testing.T, s *fakehttp.Server, mutate func(*plex.Config)) *plex.Client {
 	t.Helper()
 
 	cfg := plex.Config{

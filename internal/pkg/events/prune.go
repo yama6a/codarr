@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/yama6a/codarr/internal/pkg/clock"
+	"github.com/yama6a/gokit/v2/jobmetrics"
 	"go.uber.org/zap"
 )
 
@@ -23,10 +24,11 @@ type Pruner struct {
 	clk      clock.Clock
 	log      *zap.Logger
 	interval time.Duration
+	job      *jobmetrics.Job
 }
 
 // NewPruner returns a Pruner. A zero interval means PruneInterval.
-func NewPruner(st PruneStore, clk clock.Clock, log *zap.Logger, interval time.Duration) *Pruner {
+func NewPruner(st PruneStore, clk clock.Clock, log *zap.Logger, job *jobmetrics.Job, interval time.Duration) *Pruner {
 	if interval <= 0 {
 		interval = PruneInterval
 	}
@@ -36,6 +38,7 @@ func NewPruner(st PruneStore, clk clock.Clock, log *zap.Logger, interval time.Du
 		clk:      clk,
 		log:      log.With(zap.String("component", "events.prune")),
 		interval: interval,
+		job:      job,
 	}
 }
 
@@ -54,12 +57,16 @@ func (p *Pruner) Run(ctx context.Context) error {
 }
 
 func (p *Pruner) once(ctx context.Context) {
-	deleted, err := p.store.PruneEvents(ctx, p.clk.Now())
-	if err != nil {
-		if ctx.Err() != nil {
-			return
-		}
+	started := time.Now()
 
+	deleted, err := p.store.PruneEvents(ctx, p.clk.Now())
+	if err != nil && ctx.Err() != nil {
+		return
+	}
+
+	p.job.Observe(started, err)
+
+	if err != nil {
 		p.log.Error("pruning the events table failed", zap.Error(err))
 
 		return

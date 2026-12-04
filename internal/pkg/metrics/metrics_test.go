@@ -12,6 +12,7 @@ import (
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/metrics"
 	"github.com/yama6a/codarr/internal/pkg/store"
+	"github.com/yama6a/gokit/v2/jobmetrics"
 	"go.uber.org/zap"
 )
 
@@ -139,8 +140,8 @@ func TestRefresher_SetsGaugesFromTheStore(t *testing.T) {
 	probed := false
 	probe := func(context.Context, *metrics.Metrics) { probed = true }
 
-	metrics.NewRefresher(m, src, clock.System(), zap.NewNop(), 0, probe).
-		Refresh(t.Context())
+	job := jobmetrics.New(m.Registry(), metrics.Namespace, "metrics_refresh")
+	metrics.NewRefresher(m, src, clock.System(), zap.NewNop(), job, 0, probe).Refresh(t.Context())
 
 	body := scrape(t, m)
 	require.Contains(t, body, "codarr_queue_depth 5")
@@ -148,6 +149,7 @@ func TestRefresher_SetsGaugesFromTheStore(t *testing.T) {
 	require.Contains(t, body, `codarr_files_by_plan_kind{kind="skip"} 900`)
 	require.Contains(t, body, `codarr_files_by_plan_kind{kind="audio"} 7`)
 	require.Contains(t, body, "codarr_bytes_saved_total 400")
+	require.Contains(t, body, `codarr_job_runs_total{result="success",task="metrics_refresh"} 1`)
 	require.True(t, probed)
 }
 
@@ -159,14 +161,19 @@ func TestRefresher_StoreFailureKeepsTheLastValues(t *testing.T) {
 	m := metrics.New()
 	m.SetQueueDepth(11)
 
-	metrics.NewRefresher(m, fakeSource{err: errSourceDown}, clock.System(),
-		zap.NewNop(), 0).Refresh(t.Context())
+	job := jobmetrics.New(m.Registry(), metrics.Namespace, "metrics_refresh")
+	metrics.NewRefresher(m, fakeSource{err: errSourceDown}, clock.System(), zap.NewNop(), job, 0).
+		Refresh(t.Context())
 
-	require.Contains(t, scrape(t, m), "codarr_queue_depth 11")
+	body := scrape(t, m)
+	require.Contains(t, body, "codarr_queue_depth 11")
+	require.Contains(t, body, `codarr_job_runs_total{result="error",task="metrics_refresh"} 1`)
 }
 
-func TestMetrics_HandlerServesTheGoCollectorToo(t *testing.T) {
+func TestMetrics_HandlerServesTheRuntimeCollectorsToo(t *testing.T) {
 	t.Parallel()
 
-	require.Contains(t, scrape(t, metrics.New()), "go_goroutines")
+	body := scrape(t, metrics.New())
+	require.Contains(t, body, "go_goroutines")
+	require.Contains(t, body, "go_build_info")
 }

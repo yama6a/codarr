@@ -10,6 +10,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/yama6a/gokit/v2/flagenv"
 	"go.uber.org/zap"
 )
 
@@ -21,6 +22,9 @@ const (
 	defaultFfmpeg   = "ffmpeg"
 	defaultFfprobe  = "ffprobe"
 )
+
+// version is stamped at build time with -ldflags.
+var version = "dev"
 
 type config struct {
 	db       string
@@ -38,7 +42,10 @@ func main() {
 }
 
 func run() error {
-	cfg := parseFlags()
+	cfg, err := parseFlags(os.Args[1:])
+	if err != nil {
+		return err
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
@@ -64,25 +71,21 @@ func run() error {
 	return nil
 }
 
-// parseFlags reads the five bootstrap values of plan.md 21, stdlib flag only.
-func parseFlags() config {
-	cfg := config{}
+// parseFlags reads the five bootstrap values of plan.md 21: CODARR_* variables,
+// then the command line.
+func parseFlags(args []string) (config, error) {
+	var cfg config
 
-	flag.StringVar(&cfg.db, "db", envOr("CODARR_DB", defaultDB), "path to the SQLite database")
-	flag.StringVar(&cfg.listen, "listen", envOr("CODARR_LISTEN", defaultListen), "address to listen on")
-	flag.StringVar(&cfg.logLevel, "log-level", envOr("CODARR_LOG_LEVEL", defaultLogLevel),
-		"log level: debug, info, warn or error")
-	flag.StringVar(&cfg.ffmpeg, "ffmpeg", envOr("CODARR_FFMPEG", defaultFfmpeg), "path to the ffmpeg binary")
-	flag.StringVar(&cfg.ffprobe, "ffprobe", envOr("CODARR_FFPROBE", defaultFfprobe), "path to the ffprobe binary")
-	flag.Parse()
+	fs := flag.NewFlagSet("codarr", flag.ExitOnError)
+	fs.StringVar(&cfg.db, "db", defaultDB, "path to the SQLite database")
+	fs.StringVar(&cfg.listen, "listen", defaultListen, "address to listen on")
+	fs.StringVar(&cfg.logLevel, "log-level", defaultLogLevel, "log level: debug, info, warn or error")
+	fs.StringVar(&cfg.ffmpeg, "ffmpeg", defaultFfmpeg, "path to the ffmpeg binary")
+	fs.StringVar(&cfg.ffprobe, "ffprobe", defaultFfprobe, "path to the ffprobe binary")
 
-	return cfg
-}
-
-func envOr(key, fallback string) string {
-	if v, ok := os.LookupEnv(key); ok && v != "" {
-		return v
+	if err := (flagenv.Env{Prefix: "CODARR_", Lookup: os.LookupEnv}).Parse(fs, args); err != nil {
+		return config{}, fmt.Errorf("config: %w", err)
 	}
 
-	return fallback
+	return cfg, nil
 }

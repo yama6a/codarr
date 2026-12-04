@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,7 +13,8 @@ import (
 	"time"
 
 	"github.com/yama6a/codarr/internal/pkg/clock"
-	"github.com/yama6a/gokit/retryhttp"
+	"github.com/yama6a/gokit/v2/httpclient"
+	"github.com/yama6a/gokit/v2/retryhttp"
 )
 
 // maxResponseBytes caps one answer. A whole movie resource is the largest thing
@@ -146,33 +148,26 @@ func (t *transport) send(ctx context.Context, c call, payload []byte) ([]byte, e
 		req.Header.Set("Content-Type", "application/json")
 	}
 
-	resp, err := t.client.Do(req)
+	raw, err := httpclient.Send(t.client, req, maxResponseBytes)
+	if status, ok := errors.AsType[*httpclient.StatusError](err); ok {
+		return nil, &StatusError{
+			Instance: t.instance,
+			Method:   c.method,
+			Path:     c.path,
+			Status:   status.Status,
+			Body:     bodyPreview(status.Body),
+		}
+	}
+
+	if errors.Is(err, httpclient.ErrTooLarge) {
+		return nil, fmt.Errorf("%w: %s: %s %s: %w", ErrUnreadable, t.instance, c.method, c.path, err)
+	}
+
 	if err != nil {
 		return nil, fmt.Errorf("%s: %s %s: %w", t.instance, c.method, c.path, err)
 	}
 
-	defer func() { _ = resp.Body.Close() }()
-
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
-	if err != nil {
-		return nil, fmt.Errorf("%s: %s %s: reading the response failed: %w", t.instance, c.method, c.path, err)
-	}
-
-	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return nil, t.statusError(c, resp.StatusCode, raw)
-	}
-
 	return raw, nil
-}
-
-func (t *transport) statusError(c call, status int, raw []byte) error {
-	return &StatusError{
-		Instance: t.instance,
-		Method:   c.method,
-		Path:     c.path,
-		Status:   status,
-		Body:     bodyPreview(raw),
-	}
 }
 
 func normaliseBaseURL(raw string) (*url.URL, error) {

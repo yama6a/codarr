@@ -8,13 +8,12 @@ package events
 import (
 	"context"
 	"fmt"
-	"io"
 	"os"
 	"time"
 
 	"github.com/yama6a/codarr/internal/pkg/clock"
 	"github.com/yama6a/codarr/internal/pkg/domain"
-	"github.com/yama6a/gokit/zapx"
+	"github.com/yama6a/gokit/v2/zapx"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )
@@ -31,55 +30,32 @@ type Store interface {
 	AppendEvent(ctx context.Context, e domain.Event) (int64, error)
 }
 
-// Options configures the logger. Everything except Level has a usable default.
+// Options configures the logger.
 type Options struct {
-	// Out is where the JSON lines go. Defaults to os.Stdout, which plan.md 24
-	// names as the source of truth.
-	Out io.Writer
-
 	// Level is the floor for stdout. The events table additionally never sees
 	// anything below info.
 	Level zapcore.Level
 
 	// Store is the events table sink. A nil Store logs to stdout only.
 	Store Store
-
-	Clock clock.Clock
-
-	// OnSinkError sees every failed table insert. The default writes one line
-	// to stderr, which cannot recurse back into this logger.
-	OnSinkError func(error)
 }
 
 // New returns the logger the whole binary uses.
 func New(o Options) *zap.Logger {
-	if o.Out == nil {
-		o.Out = os.Stdout
-	}
-
-	if o.Clock == nil {
-		o.Clock = clock.System()
-	}
-
-	if o.OnSinkError == nil {
-		o.OnSinkError = stderrSinkError
-	}
-
-	level := zap.NewAtomicLevelAt(o.Level)
-
-	console := Redacting(zapcore.NewCore(
-		zapcore.NewJSONEncoder(zap.NewProductionEncoderConfig()),
-		zapcore.AddSync(o.Out),
-		level,
-	))
-
+	// zapx.New redacts only its default keys, so the Codarr keys wrap the stdout core again.
+	logger := zapx.New(zapx.Options{Level: o.Level}).WithOptions(zap.WrapCore(Redacting))
 	if o.Store == nil {
-		return zap.New(console)
+		return logger
 	}
 
-	return zap.New(zapcore.NewTee(console, NewStoreCore(o.Store, o.Clock, level, o.OnSinkError)))
+	table := NewStoreCore(o.Store, clock.System(), o.Level, stderrSinkError)
+
+	return logger.WithOptions(zap.WrapCore(func(c zapcore.Core) zapcore.Core {
+		return zapcore.NewTee(c, table)
+	}))
 }
 
+// stderrSinkError writes to stderr, so a failed insert cannot recurse back into the logger.
 func stderrSinkError(err error) {
 	fmt.Fprintf(os.Stderr, "events: writing the events table failed: %v\n", err)
 }

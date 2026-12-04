@@ -3,8 +3,8 @@ package plex
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"io"
 	"maps"
 	"net/http"
 	"net/url"
@@ -12,7 +12,8 @@ import (
 	"time"
 
 	"github.com/yama6a/codarr/internal/pkg/clock"
-	"github.com/yama6a/gokit/retryhttp"
+	"github.com/yama6a/gokit/v2/httpclient"
+	"github.com/yama6a/gokit/v2/retryhttp"
 )
 
 // maxResponseBytes caps what a single answer may cost in memory. A whole
@@ -127,27 +128,20 @@ func (t *transport) send(ctx context.Context, req request) ([]byte, error) {
 
 	maps.Copy(httpReq.Header, req.header)
 
-	resp, err := t.client.Do(httpReq)
+	body, err := httpclient.Send(t.client, httpReq, maxResponseBytes)
+	if status, ok := errors.AsType[*httpclient.StatusError](err); ok {
+		return nil, &StatusError{Method: req.method, Path: req.path, Status: status.Status, Body: bodyPreview(status.Body)}
+	}
+
+	if errors.Is(err, httpclient.ErrTooLarge) {
+		return nil, fmt.Errorf("%w: %s %s: %w", ErrUnreadable, req.method, req.path, err)
+	}
+
 	if err != nil {
 		return nil, fmt.Errorf("%s %s: %w", req.method, req.path, err)
 	}
 
-	defer func() { _ = resp.Body.Close() }()
-
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
-	if err != nil {
-		return nil, fmt.Errorf("%s %s: reading the response failed: %w", req.method, req.path, err)
-	}
-
-	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return nil, statusError(req, resp.StatusCode, body)
-	}
-
 	return body, nil
-}
-
-func statusError(req request, status int, body []byte) error {
-	return &StatusError{Method: req.method, Path: req.path, Status: status, Body: bodyPreview(body)}
 }
 
 func normaliseBaseURL(raw string) (*url.URL, error) {

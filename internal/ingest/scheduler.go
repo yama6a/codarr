@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/yama6a/codarr/internal/pkg/clock"
+	"github.com/yama6a/gokit/v2/jobmetrics"
 	"go.uber.org/zap"
 )
 
@@ -20,15 +21,17 @@ type Scheduler struct {
 	scanner *Scanner
 	clock   clock.Clock
 	logger  *zap.Logger
+	job     *jobmetrics.Job
 }
 
 // NewScheduler returns a Scheduler.
-func NewScheduler(st ScanStore, scanner *Scanner, clk clock.Clock, logger *zap.Logger) *Scheduler {
+func NewScheduler(st ScanStore, scanner *Scanner, clk clock.Clock, logger *zap.Logger, job *jobmetrics.Job) *Scheduler {
 	return &Scheduler{
 		store:   st,
 		scanner: scanner,
 		clock:   clk,
 		logger:  logger.With(zap.String("component", "ingest.scheduler")),
+		job:     job,
 	}
 }
 
@@ -53,11 +56,16 @@ func (s *Scheduler) Run(ctx context.Context) error {
 			continue
 		}
 
-		if _, err := s.scanner.ScanAll(ctx); err != nil {
-			if errors.Is(err, context.Canceled) {
-				return nil
-			}
+		started := time.Now()
 
+		_, err := s.scanner.ScanAll(ctx)
+		if errors.Is(err, context.Canceled) {
+			return nil
+		}
+
+		s.job.Observe(started, err)
+
+		if err != nil {
 			s.logger.Error("scheduled scan failed", zap.Error(err))
 		}
 	}

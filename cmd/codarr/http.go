@@ -13,26 +13,23 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/web"
-	"github.com/yama6a/gokit/httpserver"
+	"github.com/yama6a/gokit/v2/httpserver"
 	"go.uber.org/zap"
 	"golang.org/x/sync/errgroup"
 )
-
-// DrainTimeout is how long in-flight requests get after SIGTERM; it must stay under the
-// pod's terminationGracePeriodSeconds or the kubelet sends SIGKILL mid-drain.
-const DrainTimeout = 20 * time.Second
 
 func (a *app) serve(ctx context.Context) error {
 	a.startup(ctx)
 
 	// A failed readiness ping is what drops a pod with an unreachable volume out of
-	// the endpoints list.
+	// the endpoints list. The integrity check hashes whole files inside the request,
+	// which takes minutes for a large file over NFS, so there is no write timeout.
 	server := httpserver.New(httpserver.Options{
 		Addr:         a.cfg.listen,
 		Ready:        a.db.Reader().PingContext,
 		Metrics:      a.metrics.Handler(),
 		API:          a.router(),
-		DrainTimeout: DrainTimeout,
+		WriteTimeout: -1,
 		Logger:       a.logger,
 	})
 

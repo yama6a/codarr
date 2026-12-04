@@ -51,6 +51,9 @@ Three things carry that weight instead:
 --ffprobe     / CODARR_FFPROBE     ffprobe
 ```
 
+A flag wins over its variable. A log level other than debug, info, warn or error
+stops the start.
+
 Everything else lives in the database and is edited in the UI. On first run with
 an empty database it starts with no Plex, no *arr instances and no roots; ingest
 does nothing until at least one root exists.

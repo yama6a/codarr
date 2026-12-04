@@ -1,7 +1,6 @@
 package events_test
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"strings"
@@ -9,10 +8,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/stretchr/testify/require"
 	"github.com/yama6a/codarr/internal/pkg/clock"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/events"
+	"github.com/yama6a/gokit/v2/jobmetrics"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 	"go.uber.org/zap/zaptest/observer"
@@ -27,7 +29,6 @@ type fakeSink struct {
 	mu      sync.Mutex
 	rows    []domain.Event
 	err     error
-	prunes  []time.Time
 	pruneN  int64
 	pruneEr error
 }
@@ -45,11 +46,9 @@ func (f *fakeSink) AppendEvent(_ context.Context, e domain.Event) (int64, error)
 	return int64(len(f.rows)), nil
 }
 
-func (f *fakeSink) PruneEvents(_ context.Context, now time.Time) (int64, error) {
+func (f *fakeSink) PruneEvents(context.Context, time.Time) (int64, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-
-	f.prunes = append(f.prunes, now)
 
 	return f.pruneN, f.pruneEr
 }
@@ -182,15 +181,20 @@ func TestStoreCore_NamespacedFieldsDoNotClaimColumns(t *testing.T) {
 	require.Equal(t, events.DefaultCategory, rows[0].Category)
 }
 
-func TestNew_WithoutAStoreIsPlainJSON(t *testing.T) {
+func TestNew_TeesInfoAndAboveIntoTheEventsTable(t *testing.T) {
 	t.Parallel()
 
-	var out bytes.Buffer
+	sink := &fakeSink{}
+	log := events.New(events.Options{Level: zapcore.InfoLevel, Store: sink})
 
-	events.New(events.Options{Out: &out}).Info("hello")
+	log.Debug("dropped")
+	log.With(zap.String("component", "plex")).Info("kept")
 
-	require.Contains(t, out.String(), `"msg":"hello"`)
-	require.Equal(t, 1, strings.Count(out.String(), "\n"))
+	rows := sink.events()
+	require.Len(t, rows, 1)
+	require.Equal(t, "info", rows[0].Level)
+	require.Equal(t, "plex", rows[0].Category)
+	require.Equal(t, "kept", rows[0].Message)
 }
 
 func TestPruner_PrunesImmediatelyAndOnEveryTick(t *testing.T) {
@@ -205,13 +209,20 @@ func TestPruner_PrunesImmediatelyAndOnEveryTick(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
 
-	go func() { done <- events.NewPruner(sink, clk, zap.NewNop(), time.Hour).Run(ctx) }()
+	reg := prometheus.NewRegistry()
+	job := jobmetrics.New(reg, "codarr", "events_prune")
+
+	go func() { done <- events.NewPruner(sink, clk, zap.NewNop(), job, time.Hour).Run(ctx) }()
+
+	want := `
+# HELP codarr_job_runs_total Runs of a background job by result: success or error.
+# TYPE codarr_job_runs_total counter
+codarr_job_runs_total{result="error",task="events_prune"} 0
+codarr_job_runs_total{result="success",task="events_prune"} 1
+`
 
 	require.Eventually(t, func() bool {
-		sink.mu.Lock()
-		defer sink.mu.Unlock()
-
-		return len(sink.prunes) >= 1
+		return testutil.GatherAndCompare(reg, strings.NewReader(want), "codarr_job_runs_total") == nil
 	}, time.Second, time.Millisecond)
 
 	cancel()

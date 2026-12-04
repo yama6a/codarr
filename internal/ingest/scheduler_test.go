@@ -7,13 +7,19 @@ import (
 	"testing"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/require"
 	"github.com/yama6a/codarr/internal/ingest"
 	"github.com/yama6a/codarr/internal/ingest/mock"
 	"github.com/yama6a/codarr/internal/pkg/clock"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/store"
+	"github.com/yama6a/gokit/v2/jobmetrics"
 )
+
+func scanJob() *jobmetrics.Job {
+	return jobmetrics.New(prometheus.NewRegistry(), "codarr", "scheduled_scan")
+}
 
 // countingStore cancels once settings have been read enough times; clock.Fake's After
 // fires immediately, so the loop runs at full speed and nothing sleeps.
@@ -63,7 +69,7 @@ func TestScheduler_RunFiresTheScanAtTheCronTime(t *testing.T) {
 	an, seen := recordingAnalyzer()
 	scanner := ingest.NewScanner(newTree(moviesRoot).fs(), st, an, clk, discardLogger())
 
-	require.NoError(t, ingest.NewScheduler(st, scanner, clk, discardLogger()).Run(ctx))
+	require.NoError(t, ingest.NewScheduler(st, scanner, clk, discardLogger(), scanJob()).Run(ctx))
 
 	require.Empty(t, *seen, "no roots, so nothing to walk")
 	require.Equal(t, time.Date(2026, 9, 1, 4, 0, 0, 0, time.UTC), clk.Now(),
@@ -87,7 +93,7 @@ func TestScheduler_RunSleepsWhenScanningIsDisabled(t *testing.T) {
 	an, _ := recordingAnalyzer()
 	scanner := ingest.NewScanner(newTree(moviesRoot).fs(), st, an, clk, discardLogger())
 
-	require.NoError(t, ingest.NewScheduler(st, scanner, clk, discardLogger()).Run(ctx))
+	require.NoError(t, ingest.NewScheduler(st, scanner, clk, discardLogger(), scanJob()).Run(ctx))
 
 	require.Empty(t, st.ListRootsCalls())
 	require.Equal(t, now.Add(3*ingest.RecheckInterval), clk.Now())
@@ -109,7 +115,7 @@ func TestScheduler_RunKeepsRetryingAnUnreadableCron(t *testing.T) {
 	an, _ := recordingAnalyzer()
 	scanner := ingest.NewScanner(newTree(moviesRoot).fs(), st, an, clk, discardLogger())
 
-	require.NoError(t, ingest.NewScheduler(st, scanner, clk, discardLogger()).Run(ctx))
+	require.NoError(t, ingest.NewScheduler(st, scanner, clk, discardLogger(), scanJob()).Run(ctx))
 
 	require.Empty(t, st.ListRootsCalls(), "a broken schedule never fires a scan")
 }
@@ -134,7 +140,7 @@ func TestScheduler_RunKeepsRetryingWhenSettingsCannotBeRead(t *testing.T) {
 	an, _ := recordingAnalyzer()
 	scanner := ingest.NewScanner(newTree(moviesRoot).fs(), st, an, clk, discardLogger())
 
-	require.NoError(t, ingest.NewScheduler(st, scanner, clk, discardLogger()).Run(ctx))
+	require.NoError(t, ingest.NewScheduler(st, scanner, clk, discardLogger(), scanJob()).Run(ctx))
 	require.Empty(t, st.ListRootsCalls())
 }
 
@@ -154,7 +160,7 @@ func TestScheduler_RunSleepsWhenTheCronMatchesNothing(t *testing.T) {
 	an, _ := recordingAnalyzer()
 	scanner := ingest.NewScanner(newTree(moviesRoot).fs(), st, an, clk, discardLogger())
 
-	require.NoError(t, ingest.NewScheduler(st, scanner, clk, discardLogger()).Run(ctx))
+	require.NoError(t, ingest.NewScheduler(st, scanner, clk, discardLogger(), scanJob()).Run(ctx))
 	require.Empty(t, st.ListRootsCalls())
 }
 
@@ -173,6 +179,6 @@ func TestScheduler_RunStopsOnAnAlreadyCancelledContext(t *testing.T) {
 	an, _ := recordingAnalyzer()
 	scanner := ingest.NewScanner(newTree(moviesRoot).fs(), st, an, clk, discardLogger())
 
-	require.NoError(t, ingest.NewScheduler(st, scanner, clk, discardLogger()).Run(ctx))
+	require.NoError(t, ingest.NewScheduler(st, scanner, clk, discardLogger(), scanJob()).Run(ctx))
 	require.Empty(t, st.ListRootsCalls())
 }

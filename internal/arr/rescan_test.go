@@ -26,7 +26,7 @@ func TestRescan_SendsRescanMovieToRadarr(t *testing.T) {
 		APIKey: testAPIKey,
 		Accept: "application/json",
 		Body:   `{"movieId":412,"name":"RescanMovie"}`,
-	}}, s.seen())
+	}}, seen(s))
 }
 
 func TestRescan_SendsRescanSeriesToSonarr(t *testing.T) {
@@ -38,7 +38,7 @@ func TestRescan_SendsRescanSeriesToSonarr(t *testing.T) {
 	c := newClient(t, s, sonarrYama(), sonarrMapper())
 
 	require.NoError(t, c.Rescan(context.Background(), arr.ItemRef{SeriesID: 77}))
-	require.JSONEq(t, `{"name":"RescanSeries","seriesId":77}`, s.seen()[0].Body)
+	require.JSONEq(t, `{"name":"RescanSeries","seriesId":77}`, seen(s)[0].Body)
 }
 
 func TestRescan_RefusesWithoutAnItemID(t *testing.T) {
@@ -63,7 +63,7 @@ func TestRescan_RefusesWithoutAnItemID(t *testing.T) {
 
 			err := newClient(t, s, instance, mapper).Rescan(context.Background(), tc.item)
 			require.ErrorIs(t, err, arr.ErrNoItem)
-			require.Equal(t, 0, s.count())
+			require.Empty(t, s.Requests())
 		})
 	}
 }
@@ -81,7 +81,7 @@ func TestUnmonitor_RoundTripsTheWholeMovieWithMonitoredFalse(t *testing.T) {
 
 	require.NoError(t, c.Unmonitor(context.Background(), arr.ItemRef{MovieID: 412}))
 
-	seen := s.seen()
+	seen := seen(s)
 	require.Len(t, seen, 2)
 	require.Equal(t, http.MethodGet, seen[0].Method)
 	require.Equal(t, http.MethodPut, seen[1].Method)
@@ -113,7 +113,7 @@ func TestUnmonitor_SendsTheEpisodeIDsToSonarr(t *testing.T) {
 	c := newClient(t, s, sonarrYama(), sonarrMapper())
 
 	require.NoError(t, c.Unmonitor(context.Background(), arr.ItemRef{SeriesID: 77, EpisodeIDs: []int64{5501, 5502}}))
-	require.JSONEq(t, `{"episodeIds":[5501,5502],"monitored":false}`, s.seen()[0].Body)
+	require.JSONEq(t, `{"episodeIds":[5501,5502],"monitored":false}`, seen(s)[0].Body)
 }
 
 func TestUnmonitor_RefusesWithoutAnItemID(t *testing.T) {
@@ -127,7 +127,7 @@ func TestUnmonitor_RefusesWithoutAnItemID(t *testing.T) {
 	require.ErrorIs(t,
 		newClient(t, s, sonarrYama(), sonarrMapper()).Unmonitor(context.Background(), arr.ItemRef{SeriesID: 77}),
 		arr.ErrNoItem)
-	require.Equal(t, 0, s.count())
+	require.Empty(t, s.Requests())
 }
 
 func TestUnmonitor_ReportsAMovieTheInstanceDoesNotHave(t *testing.T) {
@@ -139,5 +139,5 @@ func TestUnmonitor_ReportsAMovieTheInstanceDoesNotHave(t *testing.T) {
 	c := newClient(t, s, radarrYama(), radarrMapper())
 
 	require.ErrorIs(t, c.Unmonitor(context.Background(), arr.ItemRef{MovieID: 412}), arr.ErrNoItem)
-	require.Equal(t, 1, s.count())
+	require.Len(t, s.Requests(), 1)
 }

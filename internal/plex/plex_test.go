@@ -5,13 +5,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 	"github.com/yama6a/codarr/internal/pkg/clock"
 	"github.com/yama6a/codarr/internal/plex"
+	"github.com/yama6a/gokit/v2/fakehttp"
 	"go.uber.org/zap"
 )
 
@@ -88,32 +88,16 @@ func TestTest_ExplainsAnUnreachableServer(t *testing.T) {
 func TestTransport_RetriesA5xxAndSucceeds(t *testing.T) {
 	t.Parallel()
 
-	var calls atomic.Int32
-
-	s := newServer(t, nil)
-	s.handler = func(w http.ResponseWriter, r *http.Request) bool {
-		if r.URL.Path != "/library/sections" {
-			return false
-		}
-
-		if calls.Add(1) < 3 {
-			w.WriteHeader(http.StatusBadGateway)
-
-			return true
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(readFixture("sections.json"))
-
-		return true
-	}
+	s := newServer(t, sectionRoutes())
+	s.FailNext(http.MethodGet, "/library/sections", fakehttp.Reply{Status: http.StatusBadGateway})
+	s.FailNext(http.MethodGet, "/library/sections", fakehttp.Reply{Status: http.StatusBadGateway})
 
 	c := newClient(t, s, nil)
 
 	got, err := c.Sections(context.Background())
 	require.NoError(t, err)
 	require.Len(t, got, 4)
-	require.Equal(t, int32(3), calls.Load())
+	require.Len(t, s.Find(http.MethodGet, "/library/sections"), 3)
 }
 
 // A 4xx is the server's final answer. Retrying it wastes time and, on 401,
@@ -128,7 +112,7 @@ func TestTransport_NeverRetriesA4xx(t *testing.T) {
 
 	_, err := c.Sections(context.Background())
 	require.ErrorIs(t, err, plex.ErrUnauthorized)
-	require.Equal(t, 1, s.count())
+	require.Len(t, s.Requests(), 1)
 }
 
 func TestTransport_GivesUpAfterTheLastAttempt(t *testing.T) {
@@ -141,7 +125,7 @@ func TestTransport_GivesUpAfterTheLastAttempt(t *testing.T) {
 
 	_, err := c.Sections(context.Background())
 	require.ErrorIs(t, err, plex.ErrRequestFailed)
-	require.Equal(t, 3, s.count())
+	require.Len(t, s.Requests(), 3)
 }
 
 func TestTransport_ReportsUnreadableJSON(t *testing.T) {
@@ -149,6 +133,18 @@ func TestTransport_ReportsUnreadableJSON(t *testing.T) {
 
 	s := newServer(t, map[string]route{
 		"GET /library/sections": {body: "<html>not json</html>"},
+	})
+	c := newClient(t, s, nil)
+
+	_, err := c.Sections(context.Background())
+	require.ErrorIs(t, err, plex.ErrUnreadable)
+}
+
+func TestTransport_ReportsAnOversizedAnswerAsUnreadable(t *testing.T) {
+	t.Parallel()
+
+	s := newServer(t, map[string]route{
+		"GET /library/sections": {body: strings.Repeat(" ", 8<<20+1)},
 	})
 	c := newClient(t, s, nil)
 
@@ -185,7 +181,7 @@ func TestTransport_KeepsTheTokenOutOfTheURLAndOutOfErrors(t *testing.T) {
 	require.Error(t, err)
 	require.NotContains(t, err.Error(), testToken)
 
-	for _, r := range s.seen() {
+	for _, r := range seen(s) {
 		require.NotContains(t, r.Query, testToken)
 		require.Equal(t, testToken, r.Token)
 	}

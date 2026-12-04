@@ -48,11 +48,11 @@ func hardwareView(caps hardware.Capabilities) gen.Hardware {
 	}
 
 	if !caps.ProbedAt.IsZero() {
-		out.ProbedAt = ptrOf(caps.ProbedAt)
+		out.ProbedAt = new(caps.ProbedAt)
 	}
 
 	if caps.Probed() {
-		out.SelectedEncoder = ptrOf(gen.Encoder(caps.Select(false).Encoder))
+		out.SelectedEncoder = new(gen.Encoder(caps.Select(false).Encoder))
 	}
 
 	return out

@@ -89,11 +89,7 @@ func TestDB_ConcurrentWritesNeverReturnBusy(t *testing.T) {
 	}
 
 	for i := range writers {
-		wg.Add(1)
-
-		go func() {
-			defer wg.Done()
-
+		wg.Go(func() {
 			for n := range writesPerGroup {
 				_, err := s.AppendEvent(t.Context(), domain.Event{
 					Level:       "info",
@@ -106,20 +102,16 @@ func TestDB_ConcurrentWritesNeverReturnBusy(t *testing.T) {
 
 				record(s.SetMediaStatus(t.Context(), media[i].ID, domain.MediaAnalyzed, ""))
 			}
-		}()
+		})
 	}
 
 	for range writers {
-		wg.Add(1)
-
-		go func() {
-			defer wg.Done()
-
+		wg.Go(func() {
 			for range writesPerGroup {
 				_, _, err := s.ListMediaFiles(t.Context(), store.MediaFilter{Limit: 100})
 				record(err)
 			}
-		}()
+		})
 	}
 
 	wg.Wait()

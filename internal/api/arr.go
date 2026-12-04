@@ -170,7 +170,7 @@ func (s *Server) ListArrRootFolders(
 	for _, f := range folders {
 		out = append(out, gen.ArrRootFolder{
 			Accessible:      f.Accessible,
-			AlreadyImported: ptrOf(existing[pathmap.Normalise(f.Imported.Path)]),
+			AlreadyImported: new(existing[pathmap.Normalise(f.Imported.Path)]),
 			FreeSpace:       f.FreeSpace,
 			Id:              f.ID,
 			LocalPath:       f.Imported.Path,
@@ -370,10 +370,7 @@ func newArrInstance(in gen.ArrInstanceCreate) (domain.ArrInstance, []domain.Path
 		}
 	}
 
-	webhookID, err := newWebhookID()
-	if err != nil {
-		return domain.ArrInstance{}, nil, err
-	}
+	webhookID := newWebhookID()
 
 	return domain.ArrInstance{
 		Name:           name,
@@ -435,12 +432,10 @@ func boolOr(v *bool, fallback bool) bool {
 	return *v
 }
 
-func newWebhookID() (string, error) {
+func newWebhookID() string {
 	var b [webhookIDBytes]byte
 
-	if _, err := rand.Read(b[:]); err != nil {
-		return "", fmt.Errorf("generate webhook id: %w", err)
-	}
+	rand.Read(b[:])
 
-	return hex.EncodeToString(b[:]), nil
+	return hex.EncodeToString(b[:])
 }

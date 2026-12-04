@@ -94,10 +94,10 @@ func TestMigration006_RewritesKindsFromTheStoredPlans(t *testing.T) {
 
 	require.NoError(t, rows.Err())
 	require.Equal(t, []mediaRow{
-		{1, ptr("subtitles"), ptr("subtitles"), ptr("plan: SUBTITLES - video copied, 1 subtitle stream dropped")},
-		{2, ptr("video|audio|remux"), ptr("video|audio|remux"), ptr("plan: VIDEO|AUDIO|REMUX - video re-encoded")},
-		{3, ptr("remux"), ptr("remux"), ptr("plan: REMUX - video copied with a level flag rewrite")},
-		{4, ptr(""), ptr(""), ptr("plan: SKIP - every stream is already compatible")},
+		{1, new("subtitles"), new("subtitles"), new("plan: SUBTITLES - video copied, 1 subtitle stream dropped")},
+		{2, new("video|audio|remux"), new("video|audio|remux"), new("plan: VIDEO|AUDIO|REMUX - video re-encoded")},
+		{3, new("remux"), new("remux"), new("plan: REMUX - video copied with a level flag rewrite")},
+		{4, new(""), new(""), new("plan: SKIP - every stream is already compatible")},
 		{5, nil, nil, nil},
 	}, got)
 
@@ -128,8 +128,6 @@ func TestMigration006_RewritesKindsFromTheStoredPlans(t *testing.T) {
 	require.Equal(t, "video", string(stats[1].Kind))
 	require.Equal(t, "hevc_qsv", stats[1].Encoder)
 }
-
-func ptr(s string) *string { return &s }
 
 func TestMigration007_PurgesFailedJobsAndOrphanedMedia(t *testing.T) {
 	t.Parallel()
@@ -222,7 +220,7 @@ func TestMigration007_PurgesFailedJobsAndOrphanedMedia(t *testing.T) {
 	require.Equal(t, []row{
 		{2, "done", nil},
 		{3, "skipped", nil},
-		{4, "failed", ptr("ffprobe exploded")},
+		{4, "failed", new("ffprobe exploded")},
 		{5, "analyzed", nil},
 	}, got)
 }

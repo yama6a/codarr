@@ -177,12 +177,7 @@ func (s *Server) StartPlexAuth(
 	}
 
 	if cfg.ClientIdentifier == "" {
-		id, genErr := plex.NewClientIdentifier()
-		if genErr != nil {
-			return gen.StartPlexAuthdefaultJSONResponse(s.fail(genErr)), nil
-		}
-
-		cfg.ClientIdentifier = id
+		cfg.ClientIdentifier = plex.NewClientIdentifier()
 
 		if err := s.store.UpdatePlexConfig(ctx, cfg); err != nil {
 			return gen.StartPlexAuthdefaultJSONResponse(s.fail(err)), nil
@@ -225,7 +220,7 @@ func (s *Server) PollPlexAuth(
 	if !pin.Authorized() {
 		return gen.PollPlexAuth200JSONResponse{
 			Authorized:  false,
-			Message:     ptrOf("waiting for the PIN to be claimed at plex.tv"),
+			Message:     new("waiting for the PIN to be claimed at plex.tv"),
 			TokenStored: false,
 		}, nil
 	}
@@ -237,7 +232,7 @@ func (s *Server) PollPlexAuth(
 
 	return gen.PollPlexAuth200JSONResponse{
 		Authorized:  true,
-		Message:     ptrOf("token stored"),
+		Message:     new("token stored"),
 		TokenStored: true,
 	}, nil
 }

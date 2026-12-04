@@ -84,7 +84,7 @@ func TestWebhook_HandleRemapsDownloadPathsThroughTheSendingInstance(t *testing.T
 	ack, err := newWebhook(t, state, an, newTree(moviesRoot).fs()).
 		Handle(t.Context(), webhookID, ingest.Event{
 			Type:     ingest.EventDownload,
-			EntityID: instanceID(4242),
+			EntityID: new(int64(4242)),
 			Title:    "Heat",
 			Paths:    []string{"/media/Heat (1995)/Heat (1995).mkv"},
 		})
@@ -96,7 +96,7 @@ func TestWebhook_HandleRemapsDownloadPathsThroughTheSendingInstance(t *testing.T
 	require.Equal(t, "radarr-yama: analysed 1 of 1 files", ack.Message)
 	require.Len(t, ack.Results, 1)
 
-	require.Equal(t, instanceID(4242), an.AnalyzeInCalls()[0].Env.ArrEntityID)
+	require.Equal(t, new(int64(4242)), an.AnalyzeInCalls()[0].Env.ArrEntityID)
 	require.Equal(t, domain.OriginIngest, an.AnalyzeInCalls()[0].Env.Origin)
 }
 

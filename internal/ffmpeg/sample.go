@@ -114,13 +114,9 @@ func (p *SampleProbe) Base(ctx context.Context, src string, durationSec float64)
 	)
 
 	for i, seg := range segs {
-		wg.Add(1)
-
-		go func() {
-			defer wg.Done()
-
+		wg.Go(func() {
 			rates[i], errs[i] = p.measure(ctx, src, seg, i)
-		}()
+		})
 	}
 
 	wg.Wait()

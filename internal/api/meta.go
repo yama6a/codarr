@@ -23,10 +23,10 @@ func (s *Server) GetReady(ctx context.Context, _ gen.GetReadyRequestObject) (gen
 
 	if s.db == nil {
 		check.Ok = false
-		check.Message = ptrOf("no database handle wired")
+		check.Message = new("no database handle wired")
 	} else if err := s.db.PingContext(ctx); err != nil {
 		check.Ok = false
-		check.Message = ptrOf(err.Error())
+		check.Message = new(err.Error())
 	}
 
 	body := gen.Readiness{Checks: []gen.ReadinessCheck{check}, Ready: check.Ok}
@@ -46,7 +46,7 @@ func (s *Server) GetVersion(_ context.Context, _ gen.GetVersionRequestObject) (g
 		Commit:        s.build.Commit,
 		FfmpegVersion: strPtr(s.ffmpeg),
 		GoVersion:     s.build.GoVersion,
-		PolicyHash:    ptrOf(decide.PolicyHash()),
+		PolicyHash:    new(decide.PolicyHash()),
 		Version:       s.build.Version,
 	}, nil
 }
@@ -100,7 +100,7 @@ func (s *Server) stats(ctx context.Context) (gen.Stats, error) {
 	}
 
 	if totals.BytesIn > 0 {
-		out.AvgSavingPct = ptrOf(float64(totals.BytesSaved) / float64(totals.BytesIn) * 100)
+		out.AvgSavingPct = new(float64(totals.BytesSaved) / float64(totals.BytesIn) * 100)
 	}
 
 	return out, nil

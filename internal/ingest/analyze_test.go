@@ -43,12 +43,10 @@ func fixture(t *testing.T, name string) *ffprobe.Result {
 	return res
 }
 
-func instanceID(id int64) *int64 { return &id }
-
 func roots() []domain.Root {
 	return []domain.Root{
-		{ID: 1, Path: moviesRoot, ArrInstanceID: instanceID(10), Enabled: true},
-		{ID: 2, Path: "/media/yama/tv", ArrInstanceID: instanceID(11), Enabled: true},
+		{ID: 1, Path: moviesRoot, ArrInstanceID: new(int64(10)), Enabled: true},
+		{ID: 2, Path: "/media/yama/tv", ArrInstanceID: new(int64(11)), Enabled: true},
 	}
 }
 
@@ -169,8 +167,8 @@ func TestAnalyzer_AnalyzeInPlansAndEnqueues(t *testing.T) {
 
 	require.Equal(t, domain.MediaFile{
 		Path:            filePath,
-		RootID:          instanceID(1),
-		ArrInstanceID:   instanceID(10),
+		RootID:          new(int64(1)),
+		ArrInstanceID:   new(int64(10)),
 		SizeBytes:       9871234567,
 		MTime:           now.Add(-time.Hour).Unix(),
 		NLink:           1,
@@ -341,8 +339,8 @@ func TestAnalyzer_AnalyzeInReportsARootCollisionAndAttributesNoInstance(t *testi
 
 	colliding := ingest.Env{
 		Roots: []domain.Root{
-			{ID: 1, Path: moviesRoot, ArrInstanceID: instanceID(10), Enabled: true},
-			{ID: 2, Path: moviesRoot, ArrInstanceID: instanceID(11), Enabled: true},
+			{ID: 1, Path: moviesRoot, ArrInstanceID: new(int64(10)), Enabled: true},
+			{ID: 2, Path: moviesRoot, ArrInstanceID: new(int64(11)), Enabled: true},
 		},
 		Settings: settings(),
 		Origin:   domain.OriginIngest,
@@ -365,14 +363,14 @@ func TestAnalyzer_AnalyzeInRecordsTheWebhooksEntityID(t *testing.T) {
 	st := analysisStore(t, state)
 
 	e := env()
-	e.ArrEntityID = instanceID(4242)
+	e.ArrEntityID = new(int64(4242))
 
 	_, err := newAnalyzer(t, analysisFS(statOf(big, now.Add(-time.Hour))),
 		fixture(t, "audio_only_mkv.json"), nil, "xxh3-128:aaa", st).
 		AnalyzeIn(t.Context(), filePath, e)
 	require.NoError(t, err)
 
-	require.Equal(t, instanceID(4242), state.upserted.ArrEntityID)
+	require.Equal(t, new(int64(4242)), state.upserted.ArrEntityID)
 }
 
 func TestAnalyzer_AnalyzeLoadsItsOwnEnv(t *testing.T) {

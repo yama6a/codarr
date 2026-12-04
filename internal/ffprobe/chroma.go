@@ -120,8 +120,8 @@ func bitDepthOf(pixFmt string) int {
 		return depthSuffix(f[i+len(tok):])
 	}
 
-	if strings.HasPrefix(f, "gray") {
-		return depthSuffix(strings.TrimPrefix(f, "gray"))
+	if after, ok := strings.CutPrefix(f, "gray"); ok {
+		return depthSuffix(after)
 	}
 
 	// Planar RGB carries its depth the same way but has no subsampling token.

@@ -3,7 +3,6 @@ package job_test
 import (
 	"context"
 	"slices"
-	"sort"
 	"sync"
 	"time"
 
@@ -399,7 +398,7 @@ func (f *fakeStore) SweepInterruptedJobs(_ context.Context) ([]store.SweepResult
 		}
 	}
 
-	sort.Slice(ids, func(a, b int) bool { return ids[a] < ids[b] })
+	slices.Sort(ids)
 
 	out := make([]store.SweepResult, 0, len(ids))
 
@@ -478,7 +477,7 @@ func (f *fakeStore) ListMediaFiles(_ context.Context, filter store.MediaFilter) 
 		ids = append(ids, id)
 	}
 
-	sort.Slice(ids, func(a, b int) bool { return ids[a] < ids[b] })
+	slices.Sort(ids)
 
 	matched := make([]domain.MediaFile, 0, len(ids))
 

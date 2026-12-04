@@ -140,11 +140,7 @@ func TestJobStore_ConcurrentClaimsNeverReturnTheSameJob(t *testing.T) {
 	)
 
 	for range claimers {
-		wg.Add(1)
-
-		go func() {
-			defer wg.Done()
-
+		wg.Go(func() {
 			for {
 				job, ok, err := s.ClaimNextJob(t.Context())
 				if err != nil {
@@ -163,7 +159,7 @@ func TestJobStore_ConcurrentClaimsNeverReturnTheSameJob(t *testing.T) {
 				claimed = append(claimed, job.ID)
 				mu.Unlock()
 			}
-		}()
+		})
 	}
 
 	wg.Wait()

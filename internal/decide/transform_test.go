@@ -53,34 +53,34 @@ func TestNewTransform_IsThePredictionAtEnqueue(t *testing.T) {
 			Before: &domain.VideoState{
 				Codec: "h264", Profile: "High", Level: "4.0",
 				Width: 1920, Height: 1080, FPS: ntscFilm,
-				BitrateKbps: intPtr(8420), PixFmt: "yuv420p",
+				BitrateKbps: new(8420), PixFmt: "yuv420p",
 				HDR: false, Scan: domain.ScanProgressive,
 			},
 			After: &domain.VideoState{
 				Codec: "h264", Profile: "High", Level: "4.0",
 				Width: 1920, Height: 1080, FPS: ntscFilm,
-				BitrateKbps: intPtr(8420), PixFmt: "yuv420p",
+				BitrateKbps: new(8420), PixFmt: "yuv420p",
 				HDR: false, Scan: domain.ScanProgressive,
 			},
 		},
 		Audio: []domain.AudioTransform{
 			{
-				SourceIndex: 0, OutputIndex: intPtr(0), Language: "eng",
-				Title:  strPtr("Surround 5.1"),
+				SourceIndex: 0, OutputIndex: new(0), Language: "eng",
+				Title:  new("Surround 5.1"),
 				Action: domain.DecisionEncode,
 				Reason: "dts not in copy list for 3+ channels",
 				Before: &domain.AudioState{
 					Codec: "dts", Profile: "DTS-HD MA", Channels: 6,
-					Layout: "5.1", BitrateKbps: intPtr(1509),
+					Layout: "5.1", BitrateKbps: new(1509),
 				},
-				After: &domain.AudioState{Codec: "ac3", Channels: 6, Layout: "5.1", BitrateKbps: intPtr(640)},
+				After: &domain.AudioState{Codec: "ac3", Channels: 6, Layout: "5.1", BitrateKbps: new(640)},
 			},
 			{
-				SourceIndex: 1, OutputIndex: intPtr(1), Language: "ger",
+				SourceIndex: 1, OutputIndex: new(1), Language: "ger",
 				Action: domain.DecisionCopy,
 				Reason: "aac, stereo",
-				Before: &domain.AudioState{Codec: "aac", Channels: 2, Layout: "stereo", BitrateKbps: intPtr(192)},
-				After:  &domain.AudioState{Codec: "aac", Channels: 2, Layout: "stereo", BitrateKbps: intPtr(192)},
+				Before: &domain.AudioState{Codec: "aac", Channels: 2, Layout: "stereo", BitrateKbps: new(192)},
+				After:  &domain.AudioState{Codec: "aac", Channels: 2, Layout: "stereo", BitrateKbps: new(192)},
 			},
 		},
 		Subtitles: []domain.SubtitleTransform{
@@ -91,13 +91,13 @@ func TestNewTransform_IsThePredictionAtEnqueue(t *testing.T) {
 				Before: &domain.SubtitleState{Codec: "hdmv_pgs_subtitle", Forced: true},
 			},
 			{
-				SourceIndex: 1, OutputIndex: intPtr(0), Language: "eng",
+				SourceIndex: 1, OutputIndex: new(0), Language: "eng",
 				Action: domain.DecisionCopy,
 				Before: &domain.SubtitleState{Codec: "subrip"},
 				After:  &domain.SubtitleState{Codec: "subrip"},
 			},
 			{
-				SourceIndex: 2, OutputIndex: intPtr(1), Language: "swe",
+				SourceIndex: 2, OutputIndex: new(1), Language: "swe",
 				Action: domain.DecisionConvert,
 				Reason: "ass to srt",
 				Before: &domain.SubtitleState{Codec: "ass"},
@@ -151,7 +151,7 @@ func TestNewTransform_FullJobLeavesTheBitrateUnknown(t *testing.T) {
 
 			got := decide.NewTransform(probe, a.Plan, 3600)
 			require.Equal(t, domain.DecisionEncode, got.Video.Action)
-			require.Equal(t, intPtr(6000), got.Video.Before.BitrateKbps)
+			require.Equal(t, new(6000), got.Video.Before.BitrateKbps)
 			require.Equal(t, &domain.VideoState{
 				Codec: "hevc", Profile: tc.profile, Level: "",
 				Width: 1920, Height: 1080, FPS: ntscFilm,
@@ -226,12 +226,12 @@ func TestMergeMeasured_ReplacesEveryPrediction(t *testing.T) {
 	require.Equal(t, "matroska", got.Container.After)
 
 	require.Equal(t, &domain.AudioState{
-		Codec: "ac3", Channels: 6, Layout: "5.1", BitrateKbps: intPtr(640),
+		Codec: "ac3", Channels: 6, Layout: "5.1", BitrateKbps: new(640),
 	}, got.Audio[0].After)
 	require.Equal(t, &domain.SubtitleState{Codec: "subrip"}, got.Subtitles[1].After)
 	require.Equal(t, &domain.SubtitleState{Codec: "subrip"}, got.Subtitles[2].After)
 	require.Nil(t, got.Subtitles[0].After, "a dropped track has no after state")
-	require.Equal(t, intPtr(8420), got.Video.After.BitrateKbps)
+	require.Equal(t, new(8420), got.Video.After.BitrateKbps)
 	require.Nil(t, got.OutputIdentity, "promotion writes that, not the merge")
 }
 
@@ -269,5 +269,3 @@ func TestMergeMeasured_WithoutAProbeStillRecordsTheDuration(t *testing.T) {
 	require.Equal(t, 300, *got.Duration.Actual)
 	require.Equal(t, rec.Video.After, got.Video.After)
 }
-
-func strPtr(s string) *string { return &s }

@@ -28,7 +28,7 @@ func TestAttribute_LongestPrefixWins(t *testing.T) {
 
 	got, ok := pathmap.Attribute(roots, "/media/yama/movies/Dune (2021)/Dune.mkv")
 	require.True(t, ok)
-	require.Equal(t, pathmap.Attribution{Root: roots[1], ArrInstanceID: ptr(int64(11))}, got)
+	require.Equal(t, pathmap.Attribution{Root: roots[1], ArrInstanceID: new(int64(11))}, got)
 }
 
 func TestAttribute_OverlappingRootsResolveToTheInnerOne(t *testing.T) {
@@ -38,11 +38,11 @@ func TestAttribute_OverlappingRootsResolveToTheInnerOne(t *testing.T) {
 
 	outer, ok := pathmap.Attribute(roots, "/media/yama/movies/film.mkv")
 	require.True(t, ok)
-	require.Equal(t, ptr(int64(10)), outer.ArrInstanceID)
+	require.Equal(t, new(int64(10)), outer.ArrInstanceID)
 
 	inner, ok := pathmap.Attribute(roots, "/media/kostas/tv/Show/S01E01.mkv")
 	require.True(t, ok)
-	require.Equal(t, ptr(int64(20)), inner.ArrInstanceID)
+	require.Equal(t, new(int64(20)), inner.ArrInstanceID)
 }
 
 func TestAttribute_PathUnderNoRoot(t *testing.T) {
@@ -70,11 +70,11 @@ func TestAttribute_TrailingSlashOnTheRootPath(t *testing.T) {
 
 	got, ok := pathmap.Attribute(roots, "/media/yama/movies/film.mkv")
 	require.True(t, ok)
-	require.Equal(t, ptr(int64(10)), got.ArrInstanceID)
+	require.Equal(t, new(int64(10)), got.ArrInstanceID)
 
 	exact, ok := pathmap.Attribute(roots, "/media/yama/movies")
 	require.True(t, ok)
-	require.Equal(t, ptr(int64(10)), exact.ArrInstanceID)
+	require.Equal(t, new(int64(10)), exact.ArrInstanceID)
 }
 
 func TestAttribute_IsCaseSensitive(t *testing.T) {
@@ -96,7 +96,7 @@ func TestAttribute_DisabledRootsAreInvisible(t *testing.T) {
 
 	got, ok := pathmap.Attribute(roots, "/media/yama/movies/film.mkv")
 	require.True(t, ok)
-	require.Equal(t, ptr(int64(10)), got.ArrInstanceID)
+	require.Equal(t, new(int64(10)), got.ArrInstanceID)
 }
 
 // A manually added root with no instance: process the files, notify nobody.
@@ -132,7 +132,7 @@ func TestAttribute_OwnedRootWinsOverAnOwnerlessDuplicate(t *testing.T) {
 
 	got, ok := pathmap.Attribute(roots, "/media/film.mkv")
 	require.True(t, ok)
-	require.Equal(t, ptr(int64(20)), got.ArrInstanceID)
+	require.Equal(t, new(int64(20)), got.ArrInstanceID)
 	require.Equal(t, int64(2), got.Root.ID)
 	require.Nil(t, got.Conflict)
 }
@@ -194,7 +194,7 @@ func TestImportRoots_FourInstancesReportingTheSamePath(t *testing.T) {
 
 	got, ok := pathmap.Attribute(candidates, "/media/kostas/tv/Show/S01E01.mkv")
 	require.True(t, ok)
-	require.Equal(t, ptr(int64(40)), got.ArrInstanceID)
+	require.Equal(t, new(int64(40)), got.ArrInstanceID)
 	require.Nil(t, got.Conflict)
 }
 
@@ -248,10 +248,8 @@ func TestImportedRoot_BecomesAnEnabledImportedRow(t *testing.T) {
 
 	require.Equal(t, domain.Root{
 		Path:          "/media/yama/tv",
-		ArrInstanceID: ptr(int64(7)),
+		ArrInstanceID: new(int64(7)),
 		Imported:      true,
 		Enabled:       true,
 	}, got)
 }
-
-func ptr[T any](v T) *T { return &v }

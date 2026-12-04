@@ -81,9 +81,9 @@ func parseWebhook(flavour domain.Flavour, payload gen.ArrWebhookPayload) (ingest
 func entityID(e arr.Event) *int64 {
 	switch {
 	case e.Item.MovieID != 0:
-		return ptrOf(e.Item.MovieID)
+		return new(e.Item.MovieID)
 	case e.Item.SeriesID != 0:
-		return ptrOf(e.Item.SeriesID)
+		return new(e.Item.SeriesID)
 	default:
 		return nil
 	}
@@ -108,11 +108,11 @@ func webhookAck(a ingest.Ack) gen.WebhookAck {
 
 	for _, r := range a.Results {
 		if r.MediaFileID != 0 {
-			out.MediaFileId = ptrOf(r.MediaFileID)
+			out.MediaFileId = new(r.MediaFileID)
 		}
 
 		if r.JobID != 0 {
-			out.JobId = ptrOf(r.JobID)
+			out.JobId = new(r.JobID)
 		}
 	}
 

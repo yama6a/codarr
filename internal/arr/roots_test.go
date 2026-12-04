@@ -10,8 +10,6 @@ import (
 	"github.com/yama6a/codarr/internal/pkg/pathmap"
 )
 
-func ptr[T any](v T) *T { return &v }
-
 // The fixture is a real capture: every one of the four live instances answers with the
 // literal "/media", each mounting only its own slice via a subPath (VERIFY.md).
 func TestRootFolders_MapsTheReportedPathIntoCodarrsView(t *testing.T) {
@@ -28,7 +26,7 @@ func TestRootFolders_MapsTheReportedPathIntoCodarrsView(t *testing.T) {
 	require.Equal(t, []arr.RootFolder{{
 		ID:         1,
 		Accessible: true,
-		FreeSpace:  ptr(int64(23833623920640)),
+		FreeSpace:  new(int64(23833623920640)),
 		Imported: pathmap.ImportedRoot{
 			ArrInstanceID: 1,
 			ReportedPath:  "/media",
@@ -97,7 +95,7 @@ func TestImportRoots_ReturnsTheRootsToCreate(t *testing.T) {
 
 	require.Equal(t, domain.Root{
 		Path:          "/media/yama/tv",
-		ArrInstanceID: ptr(int64(3)),
+		ArrInstanceID: new(int64(3)),
 		Imported:      true,
 		Enabled:       true,
 	}, got[0].Root())

@@ -158,9 +158,9 @@ func TestVerify_ExpectedOrderComesFromTheOutputIndices(t *testing.T) {
 
 	req := request()
 	req.Plan.Streams = []domain.StreamPlan{
-		{Type: domain.StreamSubtitle, SourceIndex: 9, OutputIndex: outIdx(2), Decision: domain.DecisionCopy, Language: "eng"},
-		{Type: domain.StreamAudio, SourceIndex: 5, OutputIndex: outIdx(1), Decision: domain.DecisionConvert, Language: "eng"},
-		{Type: domain.StreamVideo, SourceIndex: 7, OutputIndex: outIdx(0), Decision: domain.DecisionCopy},
+		{Type: domain.StreamSubtitle, SourceIndex: 9, OutputIndex: new(2), Decision: domain.DecisionCopy, Language: "eng"},
+		{Type: domain.StreamAudio, SourceIndex: 5, OutputIndex: new(1), Decision: domain.DecisionConvert, Language: "eng"},
+		{Type: domain.StreamVideo, SourceIndex: 7, OutputIndex: new(0), Decision: domain.DecisionCopy},
 	}
 
 	_, err := h.promoter.Verify(t.Context(), req)
@@ -177,8 +177,8 @@ func TestVerify_NoAudioStreams(t *testing.T) {
 
 	req := request()
 	req.Plan.Streams = []domain.StreamPlan{
-		{Type: domain.StreamVideo, OutputIndex: outIdx(0), Decision: domain.DecisionCopy},
-		{Type: domain.StreamSubtitle, OutputIndex: outIdx(1), Decision: domain.DecisionCopy},
+		{Type: domain.StreamVideo, OutputIndex: new(0), Decision: domain.DecisionCopy},
+		{Type: domain.StreamSubtitle, OutputIndex: new(1), Decision: domain.DecisionCopy},
 	}
 
 	_, err := h.promoter.Verify(t.Context(), req)
@@ -192,7 +192,7 @@ func TestVerify_MissingExpectedAudioLanguage(t *testing.T) {
 
 	req := request()
 	req.Plan.Streams = append(req.Plan.Streams, domain.StreamPlan{
-		Type: domain.StreamAudio, SourceIndex: 4, OutputIndex: outIdx(3), Decision: domain.DecisionCopy, Language: "fre",
+		Type: domain.StreamAudio, SourceIndex: 4, OutputIndex: new(3), Decision: domain.DecisionCopy, Language: "fre",
 	})
 	h.probeReturns(func(o *promote.Output) {
 		o.Streams = append(o.Streams, promote.OutputStream{Type: domain.StreamAudio, Codec: "ac3", Language: "ger"})

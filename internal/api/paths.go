@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/yama6a/codarr/internal/pkg/pathmap"
@@ -25,13 +26,11 @@ func cleanPath(raw string) (string, error) {
 		return "", badRequest("path %q must be absolute", raw)
 	}
 
-	for _, seg := range strings.Split(p, "/") {
-		if seg == ".." {
-			return "", &Error{
-				Status:  http.StatusBadRequest,
-				Code:    "path_traversal",
-				Message: "path " + raw + " contains a .. segment",
-			}
+	if slices.Contains(strings.Split(p, "/"), "..") {
+		return "", &Error{
+			Status:  http.StatusBadRequest,
+			Code:    "path_traversal",
+			Message: "path " + raw + " contains a .. segment",
 		}
 	}
 

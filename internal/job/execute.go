@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -773,8 +774,8 @@ func encodeExhausted(t *task, tried []string, res ffmpeg.RunResult, err error) *
 func lastLine(tail string) string {
 	lines := strings.Split(tail, "\n")
 
-	for i := len(lines) - 1; i >= 0; i-- {
-		if line := strings.TrimSpace(lines[i]); line != "" {
+	for _, line := range slices.Backward(lines) {
+		if line := strings.TrimSpace(line); line != "" {
 			return line
 		}
 	}

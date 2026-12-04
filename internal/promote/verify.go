@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 
@@ -272,7 +273,7 @@ func expectedAudioLanguages(plan domain.Plan) []string {
 		}
 
 		lang := strings.ToLower(s.Language)
-		if !contains(out, lang) {
+		if !slices.Contains(out, lang) {
 			out = append(out, lang)
 		}
 	}
@@ -296,16 +297,6 @@ func withinTolerance(got, want float64) bool {
 
 func normaliseLevel(l string) string {
 	return strings.TrimSpace(strings.ReplaceAll(l, ".", ""))
-}
-
-func contains(list []string, want string) bool {
-	for _, v := range list {
-		if v == want {
-			return true
-		}
-	}
-
-	return false
 }
 
 func human(bytes int64) string {

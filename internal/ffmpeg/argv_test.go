@@ -15,8 +15,6 @@ import (
 
 var update = flag.Bool("update", false, "rewrite the argv golden files")
 
-func idx(i int) *int { return &i }
-
 func tags() ffmpeg.Tags {
 	return ffmpeg.Tags{Version: "0.1.0", Policy: "a1b2c3d4"}
 }
@@ -39,14 +37,14 @@ func requireGolden(t *testing.T, name string, args []string) {
 
 func videoCopy() domain.StreamPlan {
 	return domain.StreamPlan{
-		Type: domain.StreamVideo, SourceIndex: 0, OutputIndex: idx(0),
+		Type: domain.StreamVideo, SourceIndex: 0, OutputIndex: new(0),
 		Decision: domain.DecisionCopy, Default: true,
 	}
 }
 
 func videoEncode() domain.StreamPlan {
 	return domain.StreamPlan{
-		Type: domain.StreamVideo, SourceIndex: 0, OutputIndex: idx(0),
+		Type: domain.StreamVideo, SourceIndex: 0, OutputIndex: new(0),
 		Decision: domain.DecisionEncode, TargetCodec: "hevc", Default: true,
 	}
 }

@@ -376,7 +376,7 @@ func decodePathPtr(d domain.DecodePath) *gen.DecodePath {
 		return nil
 	}
 
-	return ptrOf(gen.DecodePath(d))
+	return new(gen.DecodePath(d))
 }
 
 func encoderPtr(e domain.Encoder) *gen.Encoder {
@@ -384,7 +384,7 @@ func encoderPtr(e domain.Encoder) *gen.Encoder {
 		return nil
 	}
 
-	return ptrOf(gen.Encoder(e))
+	return new(gen.Encoder(e))
 }
 
 func failureCodePtr(c domain.FailureCode) *gen.FailureCode {
@@ -392,5 +392,5 @@ func failureCodePtr(c domain.FailureCode) *gen.FailureCode {
 		return nil
 	}
 
-	return ptrOf(gen.FailureCode(c))
+	return new(gen.FailureCode(c))
 }

@@ -78,13 +78,9 @@ func (r *Runner) Run(ctx context.Context, args []string, progress func(Progress)
 		parseErr error
 	)
 
-	wg.Add(1)
-
-	go func() {
-		defer wg.Done()
-
+	wg.Go(func() {
 		final, parseErr = ParseProgress(stdout, r.duration, progress)
-	}()
+	})
 
 	wg.Wait()
 

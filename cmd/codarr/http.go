@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -16,6 +15,7 @@ import (
 	"github.com/yama6a/codarr/internal/web"
 	"github.com/yama6a/gokit/httpserver"
 	"go.uber.org/zap"
+	"golang.org/x/sync/errgroup"
 )
 
 // DrainTimeout is how long in-flight requests get after SIGTERM; it must stay under the
@@ -25,50 +25,57 @@ const DrainTimeout = 20 * time.Second
 func (a *app) serve(ctx context.Context) error {
 	a.startup(ctx)
 
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	var wg sync.WaitGroup
-
-	background := []struct {
-		name string
-		run  func(context.Context) error
-	}{
-		{"queue worker", a.queue.Run},
-		{"scan scheduler", a.scheduler.Run},
-		{"events pruner", a.pruner.Run},
-		{"metrics refresher", a.refresher.Run},
-	}
-
-	for _, b := range background {
-		wg.Add(1)
-
-		go func() {
-			defer wg.Done()
-
-			if err := b.run(ctx); err != nil && !errors.Is(err, context.Canceled) {
-				a.logger.Error("background task stopped", zap.String("task", b.name), zap.Error(err))
-			}
-		}()
-	}
-
 	// A failed readiness ping is what drops a pod with an unreachable volume out of
 	// the endpoints list.
-	err := httpserver.New(httpserver.Options{
+	server := httpserver.New(httpserver.Options{
 		Addr:         a.cfg.listen,
 		Ready:        a.db.Reader().PingContext,
 		Metrics:      a.metrics.Handler(),
 		API:          a.router(),
 		DrainTimeout: DrainTimeout,
 		Logger:       a.logger,
-	}).Run(ctx)
+	})
 
-	cancel()
-	wg.Wait()
+	tasks := []task{
+		{"queue worker", a.queue.Run},
+		{"scan scheduler", a.scheduler.Run},
+		{"events pruner", a.pruner.Run},
+		{"metrics refresher", a.refresher.Run},
+		{"http server", server.Run},
+	}
+
+	err := runTasks(ctx, tasks)
 	a.logger.Info("stopped")
 
-	if err != nil {
-		return fmt.Errorf("http server: %w", err)
+	return err
+}
+
+type task struct {
+	name string
+	run  func(context.Context) error
+}
+
+// runTasks stops every task as soon as one returns, and reports the first failure.
+// A task that ends cleanly, such as the server after SIGTERM, also stops the rest.
+func runTasks(ctx context.Context, tasks []task) error {
+	g, ctx := errgroup.WithContext(ctx)
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	for _, t := range tasks {
+		g.Go(func() error {
+			defer cancel()
+
+			if err := t.run(ctx); err != nil && !errors.Is(err, context.Canceled) {
+				return fmt.Errorf("%s: %w", t.name, err)
+			}
+
+			return nil
+		})
+	}
+
+	if err := g.Wait(); err != nil {
+		return err //nolint:wrapcheck // each task error already carries its task name
 	}
 
 	return nil
@@ -99,13 +106,18 @@ func (a *app) startup(ctx context.Context) {
 // There is no auth middleware here and there must not be one (plan.md 21).
 func (a *app) router() http.Handler {
 	r := chi.NewRouter()
-	r.Use(middleware.RequestID)
-	r.Use(middleware.Recoverer)
-	r.Use(a.requestLogger)
+	a.useMiddleware(r)
 
 	r.NotFound(a.notFound)
 
 	return a.api.Router(r)
+}
+
+// The request logger sits outside the recoverer so a panicking request still gets a log line.
+func (a *app) useMiddleware(r chi.Router) {
+	r.Use(middleware.RequestID)
+	r.Use(a.requestLogger)
+	r.Use(middleware.Recoverer)
 }
 
 // An unknown /api path is a client error and must not get the HTML shell;

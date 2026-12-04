@@ -107,7 +107,7 @@ func classify(err error) (status int, code, message string) {
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return http.StatusServiceUnavailable, "cancelled", err.Error()
 	default:
-		return http.StatusInternalServerError, "internal_error", err.Error()
+		return http.StatusInternalServerError, "internal_error", "internal error"
 	}
 }
 

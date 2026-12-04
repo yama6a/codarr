@@ -204,6 +204,19 @@ func TestGetMediaFile_MissingRowIs404(t *testing.T) {
 	require.Equal(t, "not_found", body.Error)
 }
 
+func TestGetMediaFile_UnexpectedErrorHidesDetail(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t)
+	h.store.GetMediaFileFunc = func(context.Context, int64) (domain.MediaFile, error) {
+		return domain.MediaFile{}, errUnreadable
+	}
+
+	body := decodeInto[gen.Error](t, h.do(t, "GET", "/api/media/1", nil), 500)
+	require.Equal(t, "internal_error", body.Error)
+	require.Equal(t, "internal error", body.Message)
+}
+
 // plan.md 12: provenance is derived from the fingerprints, never supplied, and
 // the whole-file hash is only recomputed when one was recorded at promotion.
 func TestVerifyMediaIntegrity_DetectsARewrittenFile(t *testing.T) {

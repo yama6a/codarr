@@ -1,6 +1,7 @@
 package pathmap
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/yama6a/codarr/internal/pkg/domain"
@@ -89,7 +90,7 @@ func Conflicts(roots []domain.Root) []Conflict {
 			continue
 		}
 
-		sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+		slices.Sort(ids)
 		out = append(out, Conflict{Path: p, InstanceIDs: ids})
 	}
 
@@ -159,7 +160,7 @@ func distinctInstances(roots []domain.Root) []int64 {
 		}
 	}
 
-	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	slices.Sort(ids)
 
 	return ids
 }
@@ -175,10 +176,8 @@ func rootFor(roots []domain.Root, instanceID int64) domain.Root {
 }
 
 func appendDistinct(ids []int64, id int64) []int64 {
-	for _, existing := range ids {
-		if existing == id {
-			return ids
-		}
+	if slices.Contains(ids, id) {
+		return ids
 	}
 
 	return append(ids, id)

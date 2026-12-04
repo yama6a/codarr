@@ -38,7 +38,7 @@ func (c idetCounts) total() int { return c.tff + c.bff + c.progressive }
 func ParseIdet(stderr string) domain.Scan {
 	var multi, single idetCounts
 
-	for _, line := range strings.Split(stderr, "\n") {
+	for line := range strings.SplitSeq(stderr, "\n") {
 		switch {
 		case strings.Contains(line, "Multi frame detection:"):
 			multi = idetLine(line, "Multi frame detection:")

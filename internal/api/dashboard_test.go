@@ -128,9 +128,9 @@ func TestGetDashboard_ReturnsEverythingThePollNeeds(t *testing.T) {
 	require.Len(t, got.RecentCompletions, 2)
 	require.Equal(t, 419, got.CompletionsTotal)
 	require.Equal(t, gen.Completion{
-		ActualSeconds: ptrTo(30), At: testNow, JobId: ptrTo(int64(4)), Kind: gen.PlanKind{gen.PlanLabelAudio},
+		ActualSeconds: new(30), At: testNow, JobId: new(int64(4)), Kind: gen.PlanKind{gen.PlanLabelAudio},
 		MediaFileId: 40, MediaFilename: "file.mkv", MediaPath: "/media/movies/file.mkv",
-		OutputSize: ptrTo(int64(80)), SourceSize: ptrTo(int64(100)),
+		OutputSize: new(int64(80)), SourceSize: new(int64(100)),
 	}, got.RecentCompletions[0])
 	require.Equal(t, gen.Completion{
 		At: testNow.Add(-time.Hour), Kind: gen.PlanKind{}, MediaFileId: 41, MediaFilename: "skipped.mkv",
@@ -225,5 +225,3 @@ func TestListCompletions_PagesTheMergedList(t *testing.T) {
 	require.Len(t, got.Items, 1)
 	require.True(t, got.Items[0].Skipped)
 }
-
-func ptrTo[T any](v T) *T { return &v }

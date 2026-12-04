@@ -108,18 +108,17 @@ func (r pinResponse) pin() Pin {
 
 // NewClientIdentifier is called once and the value persisted: plex.tv ties the token to
 // it, so a fresh one would register Codarr as a new device on every restart.
-func NewClientIdentifier() (string, error) {
+func NewClientIdentifier() string {
 	var b [16]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return "", fmt.Errorf("plex: generating a client identifier failed: %w", err)
-	}
+
+	rand.Read(b[:])
 
 	b[6] = (b[6] & 0x0f) | 0x40
 	b[8] = (b[8] & 0x3f) | 0x80
 
 	h := hex.EncodeToString(b[:])
 
-	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:32], nil
+	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:32]
 }
 
 // CreatePin starts the flow. strong=true asks plex.tv for a PIN that is not

@@ -81,7 +81,7 @@ func probeVideoState(v ffprobe.Stream) *gen.VideoState {
 
 	var kbps *int
 	if ok && bitrate > 0 {
-		kbps = ptrOf(bitrate / 1000)
+		kbps = new(bitrate / 1000)
 	}
 
 	return &gen.VideoState{
@@ -112,9 +112,9 @@ func probeAudio(index int, s ffprobe.Stream) gen.MediaInfoAudio {
 	var kbps *int
 
 	if bps, ok := s.BitRateBPS(); ok && bps > 0 {
-		kbps = ptrOf(bps / 1000)
+		kbps = new(bps / 1000)
 	} else if bps, ok := s.BPSTagBPS(); ok && bps > 0 {
-		kbps = ptrOf(bps / 1000)
+		kbps = new(bps / 1000)
 	}
 
 	return gen.MediaInfoAudio{
@@ -239,7 +239,7 @@ func planKindPtr(planned bool, k domain.Kind) *gen.PlanKind {
 		return nil
 	}
 
-	return ptrOf(planKind(k))
+	return new(planKind(k))
 }
 
 func bitrateSourcePtr(b domain.BitrateSource) *gen.BitrateSource {
@@ -247,5 +247,5 @@ func bitrateSourcePtr(b domain.BitrateSource) *gen.BitrateSource {
 		return nil
 	}
 
-	return ptrOf(gen.BitrateSource(b))
+	return new(gen.BitrateSource(b))
 }

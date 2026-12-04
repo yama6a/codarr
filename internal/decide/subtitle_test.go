@@ -204,7 +204,7 @@ func TestEngine_SubtitleDispositionsAndLanguagesSurvive(t *testing.T) {
 	require.Equal(t, domain.StreamPlan{
 		Type:        domain.StreamSubtitle,
 		SourceIndex: 0,
-		OutputIndex: intPtr(0),
+		OutputIndex: new(0),
 		Decision:    domain.DecisionCopy,
 		Language:    "swe",
 		Default:     true,

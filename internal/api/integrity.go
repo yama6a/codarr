@@ -55,7 +55,7 @@ func (s *Server) VerifyMediaIntegrityBulk(
 			res = gen.IntegrityResult{
 				CheckedAt:   s.clk.Now(),
 				MediaFileId: id,
-				Message:     ptrOf(err.Error()),
+				Message:     new(err.Error()),
 				Ok:          false,
 			}
 		}
@@ -97,21 +97,21 @@ func (s *Server) verifyOne(ctx context.Context, id int64) (gen.IntegrityResult, 
 	// form has to report the one bad file and carry on.
 	info, err := s.fs.Stat(media.Path)
 	if err != nil {
-		res.Message = ptrOf("the file could not be stat'ed: " + err.Error())
+		res.Message = new("the file could not be stat'ed: " + err.Error())
 
 		return res, nil //nolint:nilerr // an unreadable file is reported, not raised
 	}
 
-	res.CurrentSizeBytes = ptrOf(info.Size)
+	res.CurrentSizeBytes = new(info.Size)
 
 	current, err := s.fp.Sparse(media.Path)
 	if err != nil {
-		res.Message = ptrOf("the fingerprint could not be computed: " + err.Error())
+		res.Message = new("the fingerprint could not be computed: " + err.Error())
 
 		return res, nil //nolint:nilerr // an unreadable file is reported, not raised
 	}
 
-	res.CurrentFingerprint = ptrOf(current)
+	res.CurrentFingerprint = new(current)
 
 	// Only recomputed when one was recorded at promotion; a fresh one would have
 	// nothing to compare against (plan.md 12.2).
@@ -120,12 +120,12 @@ func (s *Server) verifyOne(ctx context.Context, id int64) (gen.IntegrityResult, 
 	if media.CodarrOutputFullHash != "" {
 		fullHash, err = s.fp.Full(media.Path)
 		if err != nil {
-			res.Message = ptrOf("the whole-file hash could not be computed: " + err.Error())
+			res.Message = new("the whole-file hash could not be computed: " + err.Error())
 
 			return res, nil //nolint:nilerr // an unreadable file is reported, not raised
 		}
 
-		res.CurrentFullHash = ptrOf(fullHash)
+		res.CurrentFullHash = new(fullHash)
 		res.FullHashChecked = true
 	}
 
@@ -138,7 +138,7 @@ func (s *Server) verifyOne(ctx context.Context, id int64) (gen.IntegrityResult, 
 		res.Provenance = gen.ProvenanceModifiedSinceTranscode
 	}
 
-	res.Message = ptrOf(integrityMessage(res.Ok, provenance))
+	res.Message = new(integrityMessage(res.Ok, provenance))
 
 	if err := s.store.SetMediaIntegrity(ctx, media.ID, current, fullHash, now); err != nil {
 		return gen.IntegrityResult{}, fmt.Errorf("record the integrity check for media file %d: %w", media.ID, err)

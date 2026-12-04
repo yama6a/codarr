@@ -569,8 +569,6 @@ func sourceState() promote.SourceState {
 	}
 }
 
-func outIdx(i int) *int { return &i }
-
 // goodPlan is an audio_only plan: video copied, one English AC3 track, one
 // subtitle. Three output streams.
 func goodPlan() domain.Plan {
@@ -579,9 +577,9 @@ func goodPlan() domain.Plan {
 		OutputContainer: domain.ContainerMatroska,
 		PolicyHash:      "policy-abc",
 		Streams: []domain.StreamPlan{
-			{Type: domain.StreamVideo, SourceIndex: 0, OutputIndex: outIdx(0), Decision: domain.DecisionCopy},
-			{Type: domain.StreamAudio, SourceIndex: 1, OutputIndex: outIdx(1), Decision: domain.DecisionConvert, Language: "eng"},
-			{Type: domain.StreamSubtitle, SourceIndex: 2, OutputIndex: outIdx(2), Decision: domain.DecisionCopy, Language: "eng"},
+			{Type: domain.StreamVideo, SourceIndex: 0, OutputIndex: new(0), Decision: domain.DecisionCopy},
+			{Type: domain.StreamAudio, SourceIndex: 1, OutputIndex: new(1), Decision: domain.DecisionConvert, Language: "eng"},
+			{Type: domain.StreamSubtitle, SourceIndex: 2, OutputIndex: new(2), Decision: domain.DecisionCopy, Language: "eng"},
 			{Type: domain.StreamSubtitle, SourceIndex: 3, Decision: domain.DecisionDrop, Language: "dut"},
 		},
 	}

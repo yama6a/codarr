@@ -55,7 +55,7 @@ func TestEngine_PlansRealProbeJSON(t *testing.T) {
 	require.Equal(t, domain.BeforeAfterInt{Before: 1, After: 0}, rec.Attachments)
 	require.Equal(t, domain.BeforeAfterInt{Before: 2, After: 2}, rec.Chapters)
 	require.Equal(t, int64(9871234567), rec.Size.BeforeBytes)
-	require.Equal(t, intPtr(8420), rec.Video.Before.BitrateKbps)
+	require.Equal(t, new(8420), rec.Video.Before.BitrateKbps)
 }
 
 // TestEngine_SkipsItsOwnUnmodifiedOutput is the conjunction of plan.md 12 over

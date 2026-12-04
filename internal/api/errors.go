@@ -73,8 +73,7 @@ func (s *Server) fail(err error) errBody {
 
 //nolint:cyclop // one flat mapping table; splitting it would only hide the mapping
 func classify(err error) (status int, code, message string) {
-	var apiErr *Error
-	if errors.As(err, &apiErr) {
+	if apiErr, ok := errors.AsType[*Error](err); ok {
 		return apiErr.Status, apiErr.Code, apiErr.Message
 	}
 

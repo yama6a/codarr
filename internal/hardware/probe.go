@@ -277,7 +277,7 @@ func usable(cached []domain.HWCapability, version, device string) (Capabilities,
 // ParseVersion reads the build out of `ffmpeg -version`, whose first line is
 // "ffmpeg version 7.1.4-Jellyfin Copyright (c) ...".
 func ParseVersion(out string) string {
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		fields := strings.Fields(line)
 		for i, f := range fields {
 			if f == "version" && i+1 < len(fields) {

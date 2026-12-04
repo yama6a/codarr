@@ -162,11 +162,9 @@ func TestNewClientIdentifier_IsAStableLookingUniqueUUID(t *testing.T) {
 
 	pattern := regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
 
-	first, err := plex.NewClientIdentifier()
-	require.NoError(t, err)
+	first := plex.NewClientIdentifier()
 	require.Regexp(t, pattern, first)
 
-	second, err := plex.NewClientIdentifier()
-	require.NoError(t, err)
+	second := plex.NewClientIdentifier()
 	require.NotEqual(t, first, second)
 }

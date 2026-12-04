@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"strings"
@@ -122,13 +123,9 @@ func (t *transport) send(ctx context.Context, req request) ([]byte, error) {
 		return nil, fmt.Errorf("%s %s: %w", req.method, req.path, err)
 	}
 
-	for k, vs := range t.headers {
-		httpReq.Header[k] = vs
-	}
+	maps.Copy(httpReq.Header, t.headers)
 
-	for k, vs := range req.header {
-		httpReq.Header[k] = vs
-	}
+	maps.Copy(httpReq.Header, req.header)
 
 	resp, err := t.client.Do(httpReq)
 	if err != nil {

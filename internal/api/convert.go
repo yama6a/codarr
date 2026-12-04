@@ -10,8 +10,6 @@ import (
 // Domain to wire mapping, in one file so a spec change lands in one place and the secret
 // rule of 18.4 is enforced in exactly one place per secret.
 
-func ptrOf[T any](v T) *T { return &v }
-
 func strPtr(s string) *string {
 	if s == "" {
 		return nil

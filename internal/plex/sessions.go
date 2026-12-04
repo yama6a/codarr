@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -142,10 +143,8 @@ func (c *Client) IsStreaming(ctx context.Context, path string) (bool, string, er
 	}
 
 	for _, s := range sessions {
-		for _, p := range s.LocalPaths {
-			if p == target {
-				return true, s.Describe(), nil
-			}
+		if slices.Contains(s.LocalPaths, target) {
+			return true, s.Describe(), nil
 		}
 	}
 

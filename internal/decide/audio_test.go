@@ -189,7 +189,7 @@ func TestEngine_AudioCopyList(t *testing.T) {
 			require.Equal(t, domain.StreamPlan{
 				Type:           domain.StreamAudio,
 				SourceIndex:    0,
-				OutputIndex:    intPtr(0),
+				OutputIndex:    new(0),
 				Decision:       tc.decision,
 				Reason:         tc.reason,
 				Language:       "eng",
@@ -284,8 +284,6 @@ func TestEngine_SilentFileThatNeedsNoWriteIsNotAnError(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, domain.KindSkip, a.Plan.Kind, "nothing is written, so no file gains zero audio")
 }
-
-func intPtr(i int) *int { return &i }
 
 func streamsOfType(p domain.Plan, t domain.StreamType) []domain.StreamPlan {
 	var out []domain.StreamPlan

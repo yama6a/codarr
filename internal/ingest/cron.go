@@ -128,7 +128,7 @@ func parseField(field string, minVal, maxVal int) (uint64, bool, error) {
 		restricted bool
 	)
 
-	for _, part := range strings.Split(field, ",") {
+	for part := range strings.SplitSeq(field, ",") {
 		m, r, err := parsePart(part, minVal, maxVal)
 		if err != nil {
 			return 0, false, err

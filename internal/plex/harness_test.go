@@ -1,6 +1,7 @@
 package plex_test
 
 import (
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -122,9 +123,7 @@ func sectionRoutes() map[string]route {
 }
 
 func merge(dst map[string]route, src map[string]route) map[string]route {
-	for k, v := range src {
-		dst[k] = v
-	}
+	maps.Copy(dst, src)
 
 	return dst
 }

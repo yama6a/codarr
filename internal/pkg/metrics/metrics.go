@@ -39,8 +39,10 @@ type Metrics struct {
 	arrUp              *prometheus.GaugeVec
 }
 
-// New builds every series and registers it, alongside the Go, process and build-info collectors.
-func New() *Metrics {
+// New builds every series and registers it, alongside the Go and process collectors.
+// The codarr_build_info gauge carries the release, because the image build has no VCS data
+// for go_build_info to report.
+func New(version, commit string) *Metrics {
 	reg := promreg.New()
 
 	m := &Metrics{
@@ -155,7 +157,16 @@ func New() *Metrics {
 		}, []string{"instance"}),
 	}
 
+	buildInfo := prometheus.NewGauge(prometheus.GaugeOpts{
+		Namespace:   Namespace,
+		Name:        "build_info",
+		Help:        "Always 1. The labels hold the release version and commit.",
+		ConstLabels: prometheus.Labels{"version": version, "commit": commit},
+	})
+	buildInfo.Set(1)
+
 	reg.MustRegister(
+		buildInfo,
 		m.jobsTotal, m.jobsFailedTotal, m.jobsRequeuedTotal,
 		m.encoderFallback, m.decodeFallback, m.errorsTotal,
 		m.transcodeDuration, m.estimateError,

@@ -116,8 +116,8 @@ func build(ctx context.Context, cfg config) (*app, error) {
 		hw     = hardware.New(hardware.NewCLI(cfg.ffmpeg), st, fs, clk, settings.QSVDevice, settings.TempDir, logger)
 		plexes = newPlexProvider(st, logger)
 		arrs   = newArrProvider(st, logger)
-		mx     = metrics.New()
 		info   = buildInfo()
+		mx     = metrics.New(info.Version, info.Commit)
 	)
 
 	// Both promote and job hold it: the worker notifies for a promotion that

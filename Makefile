@@ -5,6 +5,7 @@ GO_LINT_CONFIG     ?= .build/golangci.yaml
 CANONICAL_LINT_URL := https://raw.githubusercontent.com/yama6a/gha/v2/.golangci.yaml
 GOVULNCHECK_URL    := https://raw.githubusercontent.com/yama6a/gha/v2/scripts/govulncheck.sh
 IMAGE              ?= ghcr.io/yama6a/codarr
+VERSION            ?= dev
 
 # Local dev database and listen address. `?=` so an exported value wins.
 CODARR_DB?=./data/codarr.db
@@ -70,7 +71,7 @@ mod:
 # amd64 only: QSV, intel-media-va-driver-non-free and the whole hardware path are amd64,
 # and an arm64 image would silently fall back to software encoding.
 image:
-	docker buildx build --platform linux/amd64 -f .build/Dockerfile -t $(IMAGE) --load .
+	docker buildx build --platform linux/amd64 --build-arg VERSION=$(VERSION) -f .build/Dockerfile -t $(IMAGE) --load .
 
 ci: tidy-check generate-check fmt-check lint vet test vuln
 
@@ -86,7 +87,7 @@ run:
 
 # go:embed of internal/web/dist needs the frontend built first.
 build: web
-	CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o $(BINARY) $(MAIN_PKG)
+	CGO_ENABLED=0 go build -trimpath -ldflags='-s -w -X main.version=$(VERSION)' -o $(BINARY) $(MAIN_PKG)
 
 web-deps:
 	cd web && npm ci

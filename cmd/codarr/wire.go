@@ -228,15 +228,17 @@ func mustPlexAuth() *plex.Auth {
 	return auth
 }
 
+// buildInfo prefers the version stamped by the image build. The module version only
+// fills in for a binary built with go install.
 func buildInfo() api.Build {
-	out := api.Build{Version: "dev", Commit: "unknown", GoVersion: runtime.Version()}
+	out := api.Build{Version: version, Commit: "unknown", GoVersion: runtime.Version()}
 
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
 		return out
 	}
 
-	if info.Main.Version != "" && info.Main.Version != "(devel)" {
+	if out.Version == "dev" && info.Main.Version != "" && info.Main.Version != "(devel)" {
 		out.Version = info.Main.Version
 	}
 

@@ -23,6 +23,9 @@ const (
 	defaultFfprobe  = "ffprobe"
 )
 
+// version is stamped at build time with -ldflags.
+var version = "dev"
+
 type config struct {
 	db       string
 	listen   string

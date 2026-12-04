@@ -2,11 +2,13 @@ package metrics
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/yama6a/codarr/internal/pkg/clock"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/store"
+	"github.com/yama6a/gokit/v2/jobmetrics"
 	"go.uber.org/zap"
 )
 
@@ -32,12 +34,13 @@ type Refresher struct {
 	source   Source
 	clk      clock.Clock
 	log      *zap.Logger
+	job      *jobmetrics.Job
 	interval time.Duration
 	probes   []Probe
 }
 
 // NewRefresher returns a Refresher. A zero interval means RefreshInterval.
-func NewRefresher(m *Metrics, src Source, clk clock.Clock, log *zap.Logger,
+func NewRefresher(m *Metrics, src Source, clk clock.Clock, log *zap.Logger, job *jobmetrics.Job,
 	interval time.Duration, probes ...Probe,
 ) *Refresher {
 	if interval <= 0 {
@@ -49,6 +52,7 @@ func NewRefresher(m *Metrics, src Source, clk clock.Clock, log *zap.Logger,
 		source:   src,
 		clk:      clk,
 		log:      log.With(zap.String("component", "metrics")),
+		job:      job,
 		interval: interval,
 		probes:   probes,
 	}
@@ -69,29 +73,39 @@ func (r *Refresher) Run(ctx context.Context) error {
 }
 
 // Refresh reads the state-derived series once. A failure is logged and the
-// previous values are kept; a scrape gap is not worth an error return.
+// previous values are kept; a scrape gap is not worth an error return. A probe
+// reports a down dependency as a gauge, so it never fails the run.
 func (r *Refresher) Refresh(ctx context.Context) {
-	if states, err := r.source.CountJobsByState(ctx); err != nil {
-		r.warn(ctx, "counting jobs by state failed", err)
+	started := time.Now()
+
+	states, statesErr := r.source.CountJobsByState(ctx)
+	if statesErr != nil {
+		r.warn(ctx, "counting jobs by state failed", statesErr)
 	} else {
 		r.metrics.SetQueueDepth(states[domain.JobQueued])
 		r.metrics.SetAwaitingStreamEnd(states[domain.JobAwaitingStreamEnd])
 	}
 
-	if kinds, err := r.source.CountMediaByPlanKind(ctx); err != nil {
-		r.warn(ctx, "counting media by plan kind failed", err)
+	kinds, kindsErr := r.source.CountMediaByPlanKind(ctx)
+	if kindsErr != nil {
+		r.warn(ctx, "counting media by plan kind failed", kindsErr)
 	} else {
 		r.metrics.SetFilesByPlanKind(kinds)
 	}
 
-	if s, err := r.source.Stats(ctx); err != nil {
-		r.warn(ctx, "reading throughput stats failed", err)
+	stats, statsErr := r.source.Stats(ctx)
+	if statsErr != nil {
+		r.warn(ctx, "reading throughput stats failed", statsErr)
 	} else {
-		r.metrics.SetBytes(s.BytesIn, s.BytesOut, s.BytesSaved)
+		r.metrics.SetBytes(stats.BytesIn, stats.BytesOut, stats.BytesSaved)
 	}
 
 	for _, p := range r.probes {
 		p(ctx, r.metrics)
+	}
+
+	if ctx.Err() == nil {
+		r.job.Observe(started, errors.Join(statesErr, kindsErr, statsErr))
 	}
 }
 

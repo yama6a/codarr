@@ -156,6 +156,18 @@ func TestTransport_ReportsUnreadableJSON(t *testing.T) {
 	require.ErrorIs(t, err, plex.ErrUnreadable)
 }
 
+func TestTransport_ReportsAnOversizedAnswerAsUnreadable(t *testing.T) {
+	t.Parallel()
+
+	s := newServer(t, map[string]route{
+		"GET /library/sections": {body: strings.Repeat(" ", 8<<20+1)},
+	})
+	c := newClient(t, s, nil)
+
+	_, err := c.Sections(context.Background())
+	require.ErrorIs(t, err, plex.ErrUnreadable)
+}
+
 func TestTransport_StopsOnACancelledContext(t *testing.T) {
 	t.Parallel()
 

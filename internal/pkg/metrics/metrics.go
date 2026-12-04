@@ -7,10 +7,10 @@ import (
 	"net/http"
 
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/yama6a/codarr/internal/pkg/domain"
+	"github.com/yama6a/gokit/v2/promreg"
 )
 
 // Namespace prefixes every series.
@@ -39,10 +39,9 @@ type Metrics struct {
 	arrUp              *prometheus.GaugeVec
 }
 
-// New builds every series and registers it, alongside the Go and process collectors.
+// New builds every series and registers it, alongside the Go, process and build-info collectors.
 func New() *Metrics {
-	reg := prometheus.NewRegistry()
-	reg.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
+	reg := promreg.New()
 
 	m := &Metrics{
 		registry: reg,

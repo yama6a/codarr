@@ -24,6 +24,7 @@ import (
 	"github.com/yama6a/codarr/internal/pkg/store"
 	"github.com/yama6a/codarr/internal/plex"
 	"github.com/yama6a/codarr/internal/promote"
+	"github.com/yama6a/gokit/v2/jobmetrics"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )
@@ -71,10 +72,9 @@ func (a *app) close() {
 
 //nolint:funlen // pure wiring: one long list of constructors with no branching to hide
 func build(ctx context.Context, cfg config) (*app, error) {
-	// A typo in -log-level must not stop the process from starting.
 	level, err := zapcore.ParseLevel(cfg.logLevel)
 	if err != nil {
-		level = zapcore.InfoLevel
+		return nil, fmt.Errorf("log level: %w", err)
 	}
 
 	// The store needs a logger and the logger needs the store, so it is built
@@ -177,20 +177,25 @@ func build(ctx context.Context, cfg config) (*app, error) {
 	})
 
 	return &app{
-		cfg:        cfg,
-		logger:     logger,
-		db:         db,
-		store:      st,
-		queue:      queue,
-		scheduler:  ingest.NewScheduler(st, scanner, clk, logger),
-		pruner:     events.NewPruner(st, clk, logger, 0),
-		refresher:  metrics.NewRefresher(mx, st, clk, logger, 0, plexProbe(plexes), arrProbe(st, arrs)),
+		cfg:       cfg,
+		logger:    logger,
+		db:        db,
+		store:     st,
+		queue:     queue,
+		scheduler: ingest.NewScheduler(st, scanner, clk, logger, newJob(mx, "scheduled_scan")),
+		pruner:    events.NewPruner(st, clk, logger, newJob(mx, "events_prune"), 0),
+		refresher: metrics.NewRefresher(mx, st, clk, logger, newJob(mx, "metrics_refresh"), 0,
+			plexProbe(plexes), arrProbe(st, arrs)),
 		metrics:    mx,
 		api:        server,
 		build:      info,
 		policyHash: decide.PolicyHash(),
 		hardware:   hw,
 	}, nil
+}
+
+func newJob(mx *metrics.Metrics, task string) *jobmetrics.Job {
+	return jobmetrics.New(mx.Registry(), metrics.Namespace, task)
 }
 
 // newEncoder builds one runner per invocation because progress is a percentage

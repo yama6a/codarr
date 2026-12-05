@@ -43,8 +43,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # jellyfin-ffmpeg7 rather than distro ffmpeg: it is patched for this workload and handles HDR metadata
 # better. intel-media-va-driver-non-free is required for QSV on Gen 9.5; the free driver will not do
 # HEVC encode. See plan.md 22.
-# apt-get upgrade pulls bookworm-security fixes that the debian image has not picked up yet. Without it
-# the image scan fails until Docker rebuilds the base image.
+# apt-get upgrade pulls bookworm-security fixes that the debian image has not picked up yet.
 RUN sed -i 's/Components: main/Components: main contrib non-free non-free-firmware/' \
       /etc/apt/sources.list.d/debian.sources \
  && apt-get update && apt-get upgrade -y \

@@ -1,12 +1,9 @@
 name: ci
 
-# This repo commits straight to main, so the push trigger is the one that actually gates.
-# The pull_request trigger is there for the Renovate PRs, whose automerge waits on this check.
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}

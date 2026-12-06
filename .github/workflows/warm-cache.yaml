@@ -21,9 +21,3 @@ jobs:
     uses: yama6a/gha/.github/workflows/go-ci.yaml@v2
     with:
       mode: warm-cache
-
-  node:
-    uses: yama6a/gha/.github/workflows/node-ci.yaml@v2
-    with:
-      working-directory: web
-      warm-cache: true

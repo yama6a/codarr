@@ -53,6 +53,9 @@ make image         # amd64 image. QSV and the Intel driver are amd64 only
 **Always run `make ci` after each work step and fix everything it reports
 before moving on.**
 
+Every change goes through a pull request against `main`. CI runs on the pull
+request, and branch protection requires its `go / go` and `node / node` checks.
+
 ## Non-negotiables
 
 Straight out of `plan.md`. A change that violates one is a bug.

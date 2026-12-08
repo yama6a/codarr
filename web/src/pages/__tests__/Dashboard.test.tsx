@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Dashboard from '../Dashboard';
 import { completion, dashboard, jobSummary } from '../../../test/fixtures';
-import type { Dashboard as DashboardData } from '../../api/types';
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -73,11 +72,10 @@ describe('Dashboard', () => {
   });
 
   it('reads null API values like missing keys', async () => {
-    // The API sends null for these fields once every response key is required.
     const data = dashboard({
       current_job: null,
       stats: { ...dashboard().stats, avg_saving_pct: null },
-    } as unknown as Partial<DashboardData>);
+    });
     mocks.get.mockResolvedValue({ data });
 
     renderDashboard();

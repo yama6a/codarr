@@ -37,6 +37,7 @@ export type MediaPage = S['MediaPage'];
 export type MediaSort = S['MediaSort'];
 export type MediaStatus = S['MediaStatus'];
 export type PathMapping = S['PathMapping'];
+export type PathMappingInput = S['PathMappingInput'];
 export type Plan = S['Plan'];
 export type PlanKind = S['PlanKind'];
 export type PlanKindFilter = S['PlanKindFilter'];

@@ -309,7 +309,7 @@ export default function SettingsArr() {
                 ) : (
                   <ul className="mt-1 space-y-0.5 font-mono text-xs text-slate-300">
                     {instance.path_mappings.map((mapping) => (
-                      <li key={mapping.id ?? `${mapping.local}-${mapping.remote}`}>
+                      <li key={mapping.id}>
                         {mapping.local} to {mapping.remote}
                       </li>
                     ))}

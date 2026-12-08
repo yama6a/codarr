@@ -5,7 +5,7 @@ import type { TestResult } from '../../api/types';
 interface TestResultLineProps {
   result?: TestResult | null;
   lastTestedAt?: string | null;
-  lastTestResult?: string;
+  lastTestResult?: string | null;
 }
 
 export function TestResultLine({ result, lastTestedAt, lastTestResult }: TestResultLineProps) {

@@ -1,16 +1,18 @@
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { TextInput } from '../ui/TextInput';
-import type { PathMapping } from '../../api/types';
+import type { PathMappingInput } from '../../api/types';
+
+type Row = PathMappingInput & { id?: number };
 
 interface PathMappingsProps {
-  value: PathMapping[];
-  onChange: (next: PathMapping[]) => void;
+  value: Row[];
+  onChange: (next: Row[]) => void;
   remoteLabel: string;
 }
 
 export function PathMappings({ value, onChange, remoteLabel }: PathMappingsProps) {
-  const update = (index: number, patch: Partial<PathMapping>) =>
+  const update = (index: number, patch: Partial<Row>) =>
     onChange(value.map((row, i) => (i === index ? { ...row, ...patch } : row)));
 
   const remove = (index: number) =>

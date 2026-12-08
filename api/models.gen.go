@@ -510,7 +510,7 @@ type ArrInstance struct {
 	Enabled        bool          `json:"enabled"`
 	Flavour        Flavour       `json:"flavour"`
 	Id             int64         `json:"id"`
-	LastTestResult *string       `json:"last_test_result,omitempty"`
+	LastTestResult *string       `json:"last_test_result"`
 	LastTestedAt   *time.Time    `json:"last_tested_at"`
 	Name           string        `json:"name"`
 	PathMappings   []PathMapping `json:"path_mappings"`
@@ -529,14 +529,14 @@ type ArrInstance struct {
 
 // ArrInstanceCreate defines model for ArrInstanceCreate.
 type ArrInstanceCreate struct {
-	ApiKey         string         `json:"api_key"`
-	BaseUrl        string         `json:"base_url"`
-	Enabled        *bool          `json:"enabled,omitempty"`
-	Flavour        Flavour        `json:"flavour"`
-	Name           string         `json:"name"`
-	PathMappings   *[]PathMapping `json:"path_mappings,omitempty"`
-	RescanAfter    *bool          `json:"rescan_after,omitempty"`
-	UnmonitorAfter *bool          `json:"unmonitor_after,omitempty"`
+	ApiKey         string              `json:"api_key"`
+	BaseUrl        string              `json:"base_url"`
+	Enabled        *bool               `json:"enabled,omitempty"`
+	Flavour        Flavour             `json:"flavour"`
+	Name           string              `json:"name"`
+	PathMappings   *[]PathMappingInput `json:"path_mappings,omitempty"`
+	RescanAfter    *bool               `json:"rescan_after,omitempty"`
+	UnmonitorAfter *bool               `json:"unmonitor_after,omitempty"`
 }
 
 // ArrInstanceRef defines model for ArrInstanceRef.
@@ -556,15 +556,15 @@ type ArrInstanceUpdate struct {
 	Name    string  `json:"name"`
 
 	// PathMappings Replaces the whole mapping list.
-	PathMappings   []PathMapping `json:"path_mappings"`
-	RescanAfter    bool          `json:"rescan_after"`
-	UnmonitorAfter bool          `json:"unmonitor_after"`
+	PathMappings   []PathMappingInput `json:"path_mappings"`
+	RescanAfter    bool               `json:"rescan_after"`
+	UnmonitorAfter bool               `json:"unmonitor_after"`
 }
 
 // ArrRootFolder defines model for ArrRootFolder.
 type ArrRootFolder struct {
 	Accessible      bool   `json:"accessible"`
-	AlreadyImported *bool  `json:"already_imported,omitempty"`
+	AlreadyImported bool   `json:"already_imported"`
 	FreeSpace       *int64 `json:"free_space"`
 
 	// Id The id on the *arr instance.
@@ -648,8 +648,8 @@ type AudioState struct {
 	BitrateKbps *int    `json:"bitrate_kbps"`
 	Channels    int     `json:"channels"`
 	Codec       string  `json:"codec"`
-	Layout      string  `json:"layout"`
-	Profile     *string `json:"profile,omitempty"`
+	Layout      *string `json:"layout"`
+	Profile     *string `json:"profile"`
 }
 
 // AudioSummary defines model for AudioSummary.
@@ -661,7 +661,7 @@ type AudioSummary struct {
 	Language string `json:"language"`
 
 	// Layout Example: 5.1
-	Layout string `json:"layout"`
+	Layout *string `json:"layout"`
 }
 
 // AudioTransform defines model for AudioTransform.
@@ -674,7 +674,7 @@ type AudioTransform struct {
 
 	// OutputIndex Null for a dropped stream.
 	OutputIndex *int    `json:"output_index"`
-	Reason      *string `json:"reason,omitempty"`
+	Reason      *string `json:"reason"`
 	SourceIndex int     `json:"source_index"`
 	Title       *string `json:"title"`
 }
@@ -685,9 +685,7 @@ type AwaitingStreamEnd struct {
 	JobId          int64     `json:"job_id"`
 	MediaFileId    int64     `json:"media_file_id"`
 	Path           string    `json:"path"`
-	SessionKey     *string   `json:"session_key,omitempty"`
-	SessionPlayer  *string   `json:"session_player,omitempty"`
-	SessionUser    *string   `json:"session_user,omitempty"`
+	SessionUser    *string   `json:"session_user"`
 	WaitingSeconds int       `json:"waiting_seconds"`
 	WaitingSince   time.Time `json:"waiting_since"`
 }
@@ -777,7 +775,7 @@ type Dashboard struct {
 	// number that tracks progress toward the primary goal.
 	Compatibility    CompatibilitySummary `json:"compatibility"`
 	CompletionsTotal int                  `json:"completions_total"`
-	CurrentJob       *JobSummary          `json:"current_job,omitempty"`
+	CurrentJob       *JobSummary          `json:"current_job"`
 
 	// Failures Failed jobs needing attention, newest first, capped; `failures_total` says how many exist.
 	Failures      []JobSummary `json:"failures"`
@@ -815,18 +813,14 @@ type EnqueueResult struct {
 	Enqueued bool `json:"enqueued"`
 
 	// JobId The existing job when the enqueue was a no-op.
-	JobId       *int64 `json:"job_id"`
-	MediaFileId int64  `json:"media_file_id"`
-
-	// PlanKind The work a file needs, as the set of labels it carries in fixed order. Empty means every stream is already compatible; the UI renders that as "skipped".
-	PlanKind *PlanKind `json:"plan_kind,omitempty"`
-	Reason   string    `json:"reason"`
+	JobId       *int64    `json:"job_id"`
+	MediaFileId int64     `json:"media_file_id"`
+	PlanKind    *PlanKind `json:"plan_kind"`
+	Reason      string    `json:"reason"`
 }
 
 // Error defines model for Error.
 type Error struct {
-	Details *map[string]any `json:"details,omitempty"`
-
 	// Error Stable machine-readable code, snake_case.
 	//
 	// Example: not_found
@@ -876,8 +870,8 @@ type HWCapability struct {
 	// Codec Example: hevc
 	Codec         string                `json:"codec"`
 	Direction     HWCapabilityDirection `json:"direction"`
-	Error         *string               `json:"error,omitempty"`
-	FfmpegVersion *string               `json:"ffmpeg_version,omitempty"`
+	Error         *string               `json:"error"`
+	FfmpegVersion *string               `json:"ffmpeg_version"`
 	ProbedAt      time.Time             `json:"probed_at"`
 
 	// Profile Example: main10
@@ -891,16 +885,16 @@ type HWCapabilityDirection string
 // Hardware defines model for Hardware.
 type Hardware struct {
 	Capabilities  []HWCapability `json:"capabilities"`
-	FfmpegVersion *string        `json:"ffmpeg_version,omitempty"`
+	FfmpegVersion *string        `json:"ffmpeg_version"`
 
 	// HardwareDecodeCodecs The hard-coded Gen 9.5 decode set. Anything else decodes in software.
 	HardwareDecodeCodecs []string   `json:"hardware_decode_codecs"`
 	ProbedAt             *time.Time `json:"probed_at"`
-	QsvDevice            string     `json:"qsv_device"`
+	QsvDevice            *string    `json:"qsv_device"`
 
 	// Remediation What to do when a probe failed; a Main10 failure is almost always the driver stack.
-	Remediation     *string  `json:"remediation,omitempty"`
-	SelectedEncoder *Encoder `json:"selected_encoder,omitempty"`
+	Remediation     *string  `json:"remediation"`
+	SelectedEncoder *Encoder `json:"selected_encoder"`
 }
 
 // Health defines model for Health.
@@ -933,14 +927,14 @@ type IntegrityBulkResult struct {
 // IntegrityResult defines model for IntegrityResult.
 type IntegrityResult struct {
 	CheckedAt          time.Time `json:"checked_at"`
-	CurrentFingerprint *string   `json:"current_fingerprint,omitempty"`
-	CurrentFullHash    *string   `json:"current_full_hash,omitempty"`
-	CurrentSizeBytes   *int64    `json:"current_size_bytes,omitempty"`
+	CurrentFingerprint *string   `json:"current_fingerprint"`
+	CurrentFullHash    *string   `json:"current_full_hash"`
+	CurrentSizeBytes   *int64    `json:"current_size_bytes"`
 
 	// FullHashChecked Only true when a whole-file hash was recorded at promotion.
-	FullHashChecked bool    `json:"full_hash_checked"`
-	MediaFileId     int64   `json:"media_file_id"`
-	Message         *string `json:"message,omitempty"`
+	FullHashChecked bool   `json:"full_hash_checked"`
+	MediaFileId     int64  `json:"media_file_id"`
+	Message         string `json:"message"`
 
 	// Ok The file still matches what was recorded at promotion. A file Codarr
 	// never wrote reports ok with provenance `untouched`.
@@ -950,30 +944,28 @@ type IntegrityResult struct {
 	// Provenance Derived on every analysis, never set by a user. `modified_since_transcode`
 	// means something rewrote a file Codarr produced.
 	Provenance          Provenance `json:"provenance"`
-	RecordedFingerprint *string    `json:"recorded_fingerprint,omitempty"`
-	RecordedFullHash    *string    `json:"recorded_full_hash,omitempty"`
-	RecordedSizeBytes   *int64     `json:"recorded_size_bytes,omitempty"`
+	RecordedFingerprint *string    `json:"recorded_fingerprint"`
+	RecordedFullHash    *string    `json:"recorded_full_hash"`
+	RecordedSizeBytes   *int64     `json:"recorded_size_bytes"`
 }
 
 // Job defines model for Job.
 type Job struct {
-	ActualSeconds    *int        `json:"actual_seconds,omitempty"`
-	ArrInstanceId    *int64      `json:"arr_instance_id"`
-	ArrInstanceName  *string     `json:"arr_instance_name"`
-	Attempt          int         `json:"attempt"`
-	BlockedBy        *string     `json:"blocked_by,omitempty"`
-	DecodePath       *DecodePath `json:"decode_path,omitempty"`
-	EncoderUsed      *Encoder    `json:"encoder_used,omitempty"`
-	EstimatedSeconds *int        `json:"estimated_seconds,omitempty"`
-
-	// FailureCode A failed job without one is a bug (plan.md 19.1).
-	FailureCode    *FailureCode `json:"failure_code,omitempty"`
-	FailureMessage *string      `json:"failure_message,omitempty"`
-	FallbackReason *string      `json:"fallback_reason,omitempty"`
-	FellBack       bool         `json:"fell_back"`
-	FfmpegArgv     *[]string    `json:"ffmpeg_argv,omitempty"`
-	FinishedAt     *time.Time   `json:"finished_at"`
-	Id             int64        `json:"id"`
+	ActualSeconds    *int         `json:"actual_seconds"`
+	ArrInstanceId    *int64       `json:"arr_instance_id"`
+	ArrInstanceName  *string      `json:"arr_instance_name"`
+	Attempt          int          `json:"attempt"`
+	BlockedBy        *string      `json:"blocked_by"`
+	DecodePath       *DecodePath  `json:"decode_path"`
+	EncoderUsed      *Encoder     `json:"encoder_used"`
+	EstimatedSeconds *int         `json:"estimated_seconds"`
+	FailureCode      *FailureCode `json:"failure_code"`
+	FailureMessage   *string      `json:"failure_message"`
+	FallbackReason   *string      `json:"fallback_reason"`
+	FellBack         bool         `json:"fell_back"`
+	FfmpegArgv       []string     `json:"ffmpeg_argv"`
+	FinishedAt       *time.Time   `json:"finished_at"`
+	Id               int64        `json:"id"`
 
 	// Kind The work a file needs, as the set of labels it carries in fixed order. Empty means every stream is already compatible; the UI renders that as "skipped".
 	Kind              PlanKind  `json:"kind"`
@@ -981,26 +973,26 @@ type Job struct {
 	MediaFilename     string    `json:"media_filename"`
 	MediaPath         string    `json:"media_path"`
 	Origin            JobOrigin `json:"origin"`
-	OutputFingerprint *string   `json:"output_fingerprint,omitempty"`
-	OutputFullHash    *string   `json:"output_full_hash,omitempty"`
-	OutputSize        *int64    `json:"output_size,omitempty"`
+	OutputFingerprint *string   `json:"output_fingerprint"`
+	OutputFullHash    *string   `json:"output_full_hash"`
+	OutputSize        *int64    `json:"output_size"`
 	Priority          int       `json:"priority"`
 
 	// ProbeResult Raw ffprobe output of the staged result, when one was taken.
 	ProbeResult *string `json:"probe_result"`
 
 	// ProgressFps Frames per second ffmpeg is currently writing (plan.md 18.1).
-	ProgressFps   *float64   `json:"progress_fps,omitempty"`
-	ProgressPct   *float64   `json:"progress_pct,omitempty"`
-	ProgressSpeed *float64   `json:"progress_speed,omitempty"`
+	ProgressFps   *float64   `json:"progress_fps"`
+	ProgressPct   *float64   `json:"progress_pct"`
+	ProgressSpeed *float64   `json:"progress_speed"`
 	QueuedAt      time.Time  `json:"queued_at"`
-	SourceSize    *int64     `json:"source_size,omitempty"`
-	StagingPath   *string    `json:"staging_path,omitempty"`
+	SourceSize    *int64     `json:"source_size"`
+	StagingPath   *string    `json:"staging_path"`
 	StartedAt     *time.Time `json:"started_at"`
 	State         JobState   `json:"state"`
 
 	// StderrTail Included on ffmpeg_failed.
-	StderrTail *string `json:"stderr_tail,omitempty"`
+	StderrTail *string `json:"stderr_tail"`
 
 	// Transform The before/after history for one job (plan.md 17.2). Written at enqueue
 	// with `after` holding the plan, updated at completion with `after` holding
@@ -1027,23 +1019,21 @@ type JobState string
 
 // JobSummary defines model for JobSummary.
 type JobSummary struct {
-	ActualSeconds *int `json:"actual_seconds,omitempty"`
+	ActualSeconds *int `json:"actual_seconds"`
 
 	// Attempt Automatic re-queues after an interruption; caps at 3.
 	Attempt int `json:"attempt"`
 
 	// BlockedBy What is holding the job in awaiting_stream_end.
-	BlockedBy        *string     `json:"blocked_by,omitempty"`
-	DecodePath       *DecodePath `json:"decode_path,omitempty"`
-	EncoderUsed      *Encoder    `json:"encoder_used,omitempty"`
-	EstimatedSeconds *int        `json:"estimated_seconds,omitempty"`
-
-	// FailureCode A failed job without one is a bug (plan.md 19.1).
-	FailureCode *FailureCode `json:"failure_code,omitempty"`
+	BlockedBy        *string      `json:"blocked_by"`
+	DecodePath       *DecodePath  `json:"decode_path"`
+	EncoderUsed      *Encoder     `json:"encoder_used"`
+	EstimatedSeconds *int         `json:"estimated_seconds"`
+	FailureCode      *FailureCode `json:"failure_code"`
 
 	// FailureMessage Always populated on failure, and specific enough to act on.
-	FailureMessage *string `json:"failure_message,omitempty"`
-	FallbackReason *string `json:"fallback_reason,omitempty"`
+	FailureMessage *string `json:"failure_message"`
+	FallbackReason *string `json:"fallback_reason"`
 
 	// FellBack A software-encoder fallback turns a 20-minute job into a 4-hour one; the UI shouts about it.
 	FellBack   bool       `json:"fell_back"`
@@ -1056,19 +1046,19 @@ type JobSummary struct {
 	MediaFilename string    `json:"media_filename"`
 	MediaPath     string    `json:"media_path"`
 	Origin        JobOrigin `json:"origin"`
-	OutputSize    *int64    `json:"output_size,omitempty"`
+	OutputSize    *int64    `json:"output_size"`
 
 	// Priority Lower runs first.
 	Priority int `json:"priority"`
 
 	// ProgressFps Frames per second ffmpeg is currently writing (plan.md 18.1).
-	ProgressFps *float64 `json:"progress_fps,omitempty"`
-	ProgressPct *float64 `json:"progress_pct,omitempty"`
+	ProgressFps *float64 `json:"progress_fps"`
+	ProgressPct *float64 `json:"progress_pct"`
 
 	// ProgressSpeed ffmpeg's speed multiplier relative to realtime.
-	ProgressSpeed *float64   `json:"progress_speed,omitempty"`
+	ProgressSpeed *float64   `json:"progress_speed"`
 	QueuedAt      time.Time  `json:"queued_at"`
-	SourceSize    *int64     `json:"source_size,omitempty"`
+	SourceSize    *int64     `json:"source_size"`
 	StartedAt     *time.Time `json:"started_at"`
 	State         JobState   `json:"state"`
 }
@@ -1083,43 +1073,35 @@ type MediaDetail struct {
 	CodarrJobId     *int64         `json:"codarr_job_id"`
 
 	// CodarrOutputFingerprint Empty means Codarr has never written this file.
-	CodarrOutputFingerprint *string    `json:"codarr_output_fingerprint,omitempty"`
-	CodarrOutputFullHash    *string    `json:"codarr_output_full_hash,omitempty"`
-	CodarrOutputMtime       *int64     `json:"codarr_output_mtime,omitempty"`
-	CodarrOutputSize        *int64     `json:"codarr_output_size,omitempty"`
-	CodarrPolicyHash        *string    `json:"codarr_policy_hash,omitempty"`
+	CodarrOutputFingerprint *string    `json:"codarr_output_fingerprint"`
+	CodarrOutputFullHash    *string    `json:"codarr_output_full_hash"`
+	CodarrOutputMtime       *int64     `json:"codarr_output_mtime"`
+	CodarrOutputSize        *int64     `json:"codarr_output_size"`
+	CodarrPolicyHash        *string    `json:"codarr_policy_hash"`
 	CodarrProcessedAt       *time.Time `json:"codarr_processed_at"`
 	CodarrTagged            bool       `json:"codarr_tagged"`
-	Container               *string    `json:"container,omitempty"`
+	Container               *string    `json:"container"`
 	CreatedAt               time.Time  `json:"created_at"`
 	Filename                string     `json:"filename"`
-	Fingerprint             *string    `json:"fingerprint,omitempty"`
+	Fingerprint             *string    `json:"fingerprint"`
 
 	// FingerprintAlgo Example: xxh3-128
-	FingerprintAlgo    *string    `json:"fingerprint_algo,omitempty"`
-	Height             *int       `json:"height,omitempty"`
+	FingerprintAlgo    *string    `json:"fingerprint_algo"`
+	Height             *int       `json:"height"`
 	Id                 int64      `json:"id"`
 	Ignored            bool       `json:"ignored"`
 	IntegrityCheckedAt *time.Time `json:"integrity_checked_at"`
 	IsHdr              bool       `json:"is_hdr"`
-	LastError          *string    `json:"last_error,omitempty"`
+	LastError          *string    `json:"last_error"`
 	LatestJobId        *int64     `json:"latest_job_id"`
-
-	// MediaInfo The parsed summary the detail modal renders. Deliberately not a full
-	// probe dump; `probe_json` carries that.
-	MediaInfo *MediaInfo `json:"media_info,omitempty"`
-	Mtime     int64      `json:"mtime"`
+	MediaInfo          *MediaInfo `json:"media_info"`
+	Mtime              int64      `json:"mtime"`
 
 	// Nlink Greater than one fails preflight; a hardlinked file is never replaced.
-	Nlink *int   `json:"nlink,omitempty"`
-	Path  string `json:"path"`
-
-	// Plan Derived purely from an ffprobe result plus the hard-coded policy, so it
-	// is deterministic (plan.md section 7).
-	Plan *Plan `json:"plan,omitempty"`
-
-	// PlanKind The work a file needs, as the set of labels it carries in fixed order. Empty means every stream is already compatible; the UI renders that as "skipped".
-	PlanKind    *PlanKind `json:"plan_kind,omitempty"`
+	Nlink       *int      `json:"nlink"`
+	Path        string    `json:"path"`
+	Plan        *Plan     `json:"plan"`
+	PlanKind    *PlanKind `json:"plan_kind"`
 	PlanReasons []string  `json:"plan_reasons"`
 
 	// ProbeJson Raw ffprobe output, for the collapsed technical section of the modal.
@@ -1127,20 +1109,18 @@ type MediaDetail struct {
 
 	// Provenance Derived on every analysis, never set by a user. `modified_since_transcode`
 	// means something rewrote a file Codarr produced.
-	Provenance       Provenance        `json:"provenance"`
-	RootId           *int64            `json:"root_id"`
-	SizeBytes        int64             `json:"size_bytes"`
-	Status           MediaStatus       `json:"status"`
-	Subtitles        []SubtitleSummary `json:"subtitles"`
-	UpdatedAt        time.Time         `json:"updated_at"`
-	VideoBitrateKbps *int              `json:"video_bitrate_kbps"`
-
-	// VideoBitrateSource Which rung of the resolution chain in plan.md 8.4 produced the video bitrate.
-	VideoBitrateSource *BitrateSource `json:"video_bitrate_source,omitempty"`
-	VideoCodec         *string        `json:"video_codec,omitempty"`
-	VideoLevel         *string        `json:"video_level,omitempty"`
-	VideoProfile       *string        `json:"video_profile,omitempty"`
-	Width              *int           `json:"width,omitempty"`
+	Provenance         Provenance        `json:"provenance"`
+	RootId             *int64            `json:"root_id"`
+	SizeBytes          int64             `json:"size_bytes"`
+	Status             MediaStatus       `json:"status"`
+	Subtitles          []SubtitleSummary `json:"subtitles"`
+	UpdatedAt          time.Time         `json:"updated_at"`
+	VideoBitrateKbps   *int              `json:"video_bitrate_kbps"`
+	VideoBitrateSource *BitrateSource    `json:"video_bitrate_source"`
+	VideoCodec         *string           `json:"video_codec"`
+	VideoLevel         *string           `json:"video_level"`
+	VideoProfile       *string           `json:"video_profile"`
+	Width              *int              `json:"width"`
 }
 
 // MediaFilter The same filter the library table applies, so "select all matching filter" (plan.md 18.2) does not mean shipping every matching id over the wire. A 40k-file selection is one filter object, not 40k integers.
@@ -1165,7 +1145,7 @@ type MediaInfo struct {
 	Audio           []MediaInfoAudio    `json:"audio"`
 	Chapters        int                 `json:"chapters"`
 	Container       string              `json:"container"`
-	DurationSeconds *float64            `json:"duration_seconds,omitempty"`
+	DurationSeconds *float64            `json:"duration_seconds"`
 	Subtitles       []MediaInfoSubtitle `json:"subtitles"`
 	Video           *VideoState         `json:"video"`
 }
@@ -1182,8 +1162,8 @@ type MediaInfoAudio struct {
 	// Index Source stream index.
 	Index          int     `json:"index"`
 	Language       string  `json:"language"`
-	Layout         string  `json:"layout"`
-	Profile        *string `json:"profile,omitempty"`
+	Layout         *string `json:"layout"`
+	Profile        *string `json:"profile"`
 	Title          *string `json:"title"`
 	VisualImpaired bool    `json:"visual_impaired"`
 }
@@ -1208,33 +1188,29 @@ type MediaListItem struct {
 	// CodarrProcessedAt When Codarr last promoted its own output over this path.
 	CodarrProcessedAt *time.Time `json:"codarr_processed_at"`
 	CodarrTagged      bool       `json:"codarr_tagged"`
-	Container         *string    `json:"container,omitempty"`
+	Container         *string    `json:"container"`
 	Filename          string     `json:"filename"`
-	Height            *int       `json:"height,omitempty"`
+	Height            *int       `json:"height"`
 	Id                int64      `json:"id"`
 	Ignored           bool       `json:"ignored"`
 	IsHdr             bool       `json:"is_hdr"`
 	Path              string     `json:"path"`
-
-	// PlanKind The work a file needs, as the set of labels it carries in fixed order. Empty means every stream is already compatible; the UI renders that as "skipped".
-	PlanKind *PlanKind `json:"plan_kind,omitempty"`
+	PlanKind          *PlanKind  `json:"plan_kind"`
 
 	// Provenance Derived on every analysis, never set by a user. `modified_since_transcode`
 	// means something rewrote a file Codarr produced.
-	Provenance       Provenance        `json:"provenance"`
-	RootId           *int64            `json:"root_id"`
-	SizeBytes        int64             `json:"size_bytes"`
-	Status           MediaStatus       `json:"status"`
-	Subtitles        []SubtitleSummary `json:"subtitles"`
-	UpdatedAt        time.Time         `json:"updated_at"`
-	VideoBitrateKbps *int              `json:"video_bitrate_kbps"`
-
-	// VideoBitrateSource Which rung of the resolution chain in plan.md 8.4 produced the video bitrate.
-	VideoBitrateSource *BitrateSource `json:"video_bitrate_source,omitempty"`
-	VideoCodec         *string        `json:"video_codec,omitempty"`
-	VideoLevel         *string        `json:"video_level,omitempty"`
-	VideoProfile       *string        `json:"video_profile,omitempty"`
-	Width              *int           `json:"width,omitempty"`
+	Provenance         Provenance        `json:"provenance"`
+	RootId             *int64            `json:"root_id"`
+	SizeBytes          int64             `json:"size_bytes"`
+	Status             MediaStatus       `json:"status"`
+	Subtitles          []SubtitleSummary `json:"subtitles"`
+	UpdatedAt          time.Time         `json:"updated_at"`
+	VideoBitrateKbps   *int              `json:"video_bitrate_kbps"`
+	VideoBitrateSource *BitrateSource    `json:"video_bitrate_source"`
+	VideoCodec         *string           `json:"video_codec"`
+	VideoLevel         *string           `json:"video_level"`
+	VideoProfile       *string           `json:"video_profile"`
+	Width              *int              `json:"width"`
 }
 
 // MediaPage defines model for MediaPage.
@@ -1271,9 +1247,20 @@ type OutputIdentity struct {
 
 // PathMapping defines model for PathMapping.
 type PathMapping struct {
-	// Id Absent when creating.
-	Id *int64 `json:"id,omitempty"`
+	Id int64 `json:"id"`
 
+	// Local Codarr's view of the path.
+	Local string `json:"local"`
+
+	// Remote The other service's view of the same path.
+	Remote string `json:"remote"`
+
+	// Sort Lower is tried first.
+	Sort int `json:"sort"`
+}
+
+// PathMappingInput defines model for PathMappingInput.
+type PathMappingInput struct {
 	// Local Codarr's view of the path.
 	Local string `json:"local"`
 
@@ -1289,7 +1276,7 @@ type PathMapping struct {
 type Plan struct {
 	Deinterlace        bool `json:"deinterlace"`
 	DolbyVision        bool `json:"dolby_vision"`
-	DolbyVisionProfile *int `json:"dolby_vision_profile,omitempty"`
+	DolbyVisionProfile *int `json:"dolby_vision_profile"`
 	Hdr                bool `json:"hdr"`
 
 	// Kind The work a file needs, as the set of labels it carries in fixed order. Empty means every stream is already compatible; the UI renders that as "skipped".
@@ -1308,7 +1295,7 @@ type Plan struct {
 
 	// TargetVideoBitrateBps Zero until the sample probe has run, which is the first phase of a
 	// full job rather than something that happens at enqueue.
-	TargetVideoBitrateBps *int `json:"target_video_bitrate_bps,omitempty"`
+	TargetVideoBitrateBps *int `json:"target_video_bitrate_bps"`
 }
 
 // PlanKind The work a file needs, as the set of labels it carries in fixed order. Empty means every stream is already compatible; the UI renders that as "skipped".
@@ -1331,8 +1318,8 @@ type PlanLabel string
 
 // PlexAuthPoll defines model for PlexAuthPoll.
 type PlexAuthPoll struct {
-	Authorized bool    `json:"authorized"`
-	Message    *string `json:"message,omitempty"`
+	Authorized bool   `json:"authorized"`
+	Message    string `json:"message"`
 
 	// TokenStored True once the claimed token has been persisted. The token itself is
 	// never returned by this API.
@@ -1352,16 +1339,16 @@ type PlexAuthStart struct {
 // PlexConfig defines model for PlexConfig.
 type PlexConfig struct {
 	// AnalyzeAfter PUT /library/metadata/{ratingKey}/analyze after a replacement.
-	AnalyzeAfter bool   `json:"analyze_after"`
-	BaseUrl      string `json:"base_url"`
+	AnalyzeAfter bool    `json:"analyze_after"`
+	BaseUrl      *string `json:"base_url"`
 
 	// ClientIdentifier Stable X-Plex-Client-Identifier, generated once and persisted.
-	ClientIdentifier string `json:"client_identifier"`
+	ClientIdentifier *string `json:"client_identifier"`
 
 	// GuardActiveStreams Never replace a file Plex is streaming right now. This defers a job,
 	// it never skips it, and it is unrelated to resource contention.
 	GuardActiveStreams bool          `json:"guard_active_streams"`
-	LastTestResult     *string       `json:"last_test_result,omitempty"`
+	LastTestResult     *string       `json:"last_test_result"`
 	LastTestedAt       *time.Time    `json:"last_tested_at"`
 	PathMappings       []PathMapping `json:"path_mappings"`
 
@@ -1374,7 +1361,7 @@ type PlexConfig struct {
 	//
 	//
 	// Example: ********
-	Token     string    `json:"token"`
+	Token     *string   `json:"token"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
@@ -1385,8 +1372,8 @@ type PlexConfigUpdate struct {
 	GuardActiveStreams bool   `json:"guard_active_streams"`
 
 	// PathMappings Replaces the whole mapping list.
-	PathMappings []PathMapping `json:"path_mappings"`
-	RefreshAfter bool          `json:"refresh_after"`
+	PathMappings []PathMappingInput `json:"path_mappings"`
+	RefreshAfter bool               `json:"refresh_after"`
 
 	// Token Send the masked placeholder `********` to keep the stored token.
 	// Any other value replaces it.
@@ -1455,7 +1442,7 @@ type PolicyAudioEncodeTarget struct {
 	Codec       string `json:"codec"`
 
 	// DownmixChannels Set for 7 or more channels, which downmix to 5.1.
-	DownmixChannels *int `json:"downmix_channels,omitempty"`
+	DownmixChannels *int `json:"downmix_channels"`
 
 	// MaxChannels Zero means unbounded.
 	MaxChannels int `json:"max_channels"`
@@ -1503,8 +1490,8 @@ type PolicyEncodeTarget struct {
 	Codec    string `json:"codec"`
 
 	// Mp4Tag hvc1 rather than ffmpeg's default hev1, which Apple-derived players refuse.
-	Mp4Tag  *string `json:"mp4_tag,omitempty"`
-	Profile string  `json:"profile"`
+	Mp4Tag  string `json:"mp4_tag"`
+	Profile string `json:"profile"`
 
 	// Source Example: SDR
 	Source string `json:"source"`
@@ -1631,7 +1618,7 @@ type QueueState struct {
 
 	// Queued In execution order.
 	Queued  []JobSummary `json:"queued"`
-	Running *JobSummary  `json:"running,omitempty"`
+	Running *JobSummary  `json:"running"`
 }
 
 // Readiness defines model for Readiness.
@@ -1642,7 +1629,7 @@ type Readiness struct {
 
 // ReadinessCheck defines model for ReadinessCheck.
 type ReadinessCheck struct {
-	Message *string `json:"message,omitempty"`
+	Message *string `json:"message"`
 
 	// Name Example: database
 	Name string `json:"name"`
@@ -1670,7 +1657,7 @@ type RecheckResult struct {
 	Examined int `json:"examined"`
 
 	// MediaFileIds The files behind `count`, so the confirmation can name them.
-	MediaFileIds *[]int64 `json:"media_file_ids,omitempty"`
+	MediaFileIds []int64 `json:"media_file_ids"`
 
 	// QueuedJobIds Empty on a dry run.
 	QueuedJobIds []int64 `json:"queued_job_ids"`
@@ -1711,9 +1698,8 @@ type Root struct {
 	Id              int64     `json:"id"`
 
 	// Imported Created by import-roots rather than by hand.
-	Imported       bool   `json:"imported"`
-	MediaFileCount *int   `json:"media_file_count,omitempty"`
-	Path           string `json:"path"`
+	Imported bool   `json:"imported"`
+	Path     string `json:"path"`
 }
 
 // RootConflict defines model for RootConflict.
@@ -1792,15 +1778,15 @@ type SizeTransform struct {
 // SpaceSweepCandidate defines model for SpaceSweepCandidate.
 type SpaceSweepCandidate struct {
 	CurrentBytes            int64   `json:"current_bytes"`
-	CurrentVideoBitrateKbps *int    `json:"current_video_bitrate_kbps,omitempty"`
+	CurrentVideoBitrateKbps *int    `json:"current_video_bitrate_kbps"`
 	Filename                string  `json:"filename"`
 	MediaFileId             int64   `json:"media_file_id"`
 	Path                    string  `json:"path"`
 	ProjectedBytes          int64   `json:"projected_bytes"`
 	ProjectedSavingBytes    int64   `json:"projected_saving_bytes"`
 	ProjectedSavingPct      float64 `json:"projected_saving_pct"`
-	TargetVideoBitrateKbps  *int    `json:"target_video_bitrate_kbps,omitempty"`
-	VideoCodec              *string `json:"video_codec,omitempty"`
+	TargetVideoBitrateKbps  *int    `json:"target_video_bitrate_kbps"`
+	VideoCodec              *string `json:"video_codec"`
 }
 
 // SpaceSweepPreview defines model for SpaceSweepPreview.
@@ -1844,7 +1830,7 @@ type SpaceSweepRunResult struct {
 
 // Stats defines model for Stats.
 type Stats struct {
-	AvgSavingPct *float64 `json:"avg_saving_pct,omitempty"`
+	AvgSavingPct *float64 `json:"avg_saving_pct"`
 	BytesIn      int64    `json:"bytes_in"`
 	BytesOut     int64    `json:"bytes_out"`
 
@@ -1873,16 +1859,16 @@ type StreamPlan struct {
 	Decision Decision `json:"decision"`
 	Default  bool     `json:"default"`
 	Forced   bool     `json:"forced"`
-	Language *string  `json:"language,omitempty"`
+	Language *string  `json:"language"`
 
 	// OutputIndex Null for a dropped stream.
 	OutputIndex      *int       `json:"output_index"`
-	Reason           string     `json:"reason"`
+	Reason           *string    `json:"reason"`
 	SourceIndex      int        `json:"source_index"`
-	TargetBitrateBps *int       `json:"target_bitrate_bps,omitempty"`
-	TargetChannels   *int       `json:"target_channels,omitempty"`
-	TargetCodec      *string    `json:"target_codec,omitempty"`
-	Title            *string    `json:"title,omitempty"`
+	TargetBitrateBps *int       `json:"target_bitrate_bps"`
+	TargetChannels   *int       `json:"target_channels"`
+	TargetCodec      *string    `json:"target_codec"`
+	Title            *string    `json:"title"`
 	Type             StreamType `json:"type"`
 	VisualImpaired   bool       `json:"visual_impaired"`
 }
@@ -1913,7 +1899,7 @@ type SubtitleTransform struct {
 
 	// OutputIndex Null for a dropped stream.
 	OutputIndex *int    `json:"output_index"`
-	Reason      *string `json:"reason,omitempty"`
+	Reason      *string `json:"reason"`
 	SourceIndex int     `json:"source_index"`
 }
 
@@ -1921,8 +1907,8 @@ type SubtitleTransform struct {
 type TestResult struct {
 	Message       string    `json:"message"`
 	Ok            bool      `json:"ok"`
-	ServerName    *string   `json:"server_name,omitempty"`
-	ServerVersion *string   `json:"server_version,omitempty"`
+	ServerName    *string   `json:"server_name"`
+	ServerVersion *string   `json:"server_version"`
 	TestedAt      time.Time `json:"tested_at"`
 }
 
@@ -1932,20 +1918,15 @@ type TestResult struct {
 // which is what lets the UI render queued and completed items with the same
 // component. Never deleted.
 type TransformRecord struct {
-	Attachments     BeforeAfterInt    `json:"attachments"`
-	Audio           []AudioTransform  `json:"audio"`
-	Chapters        BeforeAfterInt    `json:"chapters"`
-	Container       BeforeAfterString `json:"container"`
-	DurationSeconds DurationTransform `json:"duration_seconds"`
-
-	// OutputIdentity Written at promotion, after the mtime restore. The immutable record of
-	// what Codarr actually produced; the media row's copy is the mutable
-	// current-state view, and the two diverging is the signal that something
-	// rewrote the file.
-	OutputIdentity *OutputIdentity     `json:"output_identity"`
-	Size           SizeTransform       `json:"size"`
-	Subtitles      []SubtitleTransform `json:"subtitles"`
-	Video          VideoTransform      `json:"video"`
+	Attachments     BeforeAfterInt      `json:"attachments"`
+	Audio           []AudioTransform    `json:"audio"`
+	Chapters        BeforeAfterInt      `json:"chapters"`
+	Container       BeforeAfterString   `json:"container"`
+	DurationSeconds DurationTransform   `json:"duration_seconds"`
+	OutputIdentity  *OutputIdentity     `json:"output_identity"`
+	Size            SizeTransform       `json:"size"`
+	Subtitles       []SubtitleTransform `json:"subtitles"`
+	Video           VideoTransform      `json:"video"`
 }
 
 // VerifyIntegrityRequest defines model for VerifyIntegrityRequest.
@@ -1957,12 +1938,12 @@ type VerifyIntegrityRequest struct {
 type Version struct {
 	BuiltAt       time.Time `json:"built_at"`
 	Commit        string    `json:"commit"`
-	FfmpegVersion *string   `json:"ffmpeg_version,omitempty"`
+	FfmpegVersion *string   `json:"ffmpeg_version"`
 	GoVersion     string    `json:"go_version"`
 
 	// PolicyHash Hash of the compiled-in policy; changing it makes tagged files eligible again.
-	PolicyHash *string `json:"policy_hash,omitempty"`
-	Version    string  `json:"version"`
+	PolicyHash string `json:"policy_hash"`
+	Version    string `json:"version"`
 }
 
 // VideoState defines model for VideoState.
@@ -1974,9 +1955,9 @@ type VideoState struct {
 	Fps         float64 `json:"fps"`
 	Hdr         bool    `json:"hdr"`
 	Height      int     `json:"height"`
-	Level       string  `json:"level"`
-	PixFmt      string  `json:"pix_fmt"`
-	Profile     string  `json:"profile"`
+	Level       *string `json:"level"`
+	PixFmt      *string `json:"pix_fmt"`
+	Profile     *string `json:"profile"`
 
 	// Scan Unknown or absent field_order counts as progressive.
 	Scan  ScanType `json:"scan"`
@@ -1989,7 +1970,7 @@ type VideoTransform struct {
 	Action Decision    `json:"action"`
 	After  *VideoState `json:"after"`
 	Before *VideoState `json:"before"`
-	Reason string      `json:"reason"`
+	Reason *string     `json:"reason"`
 }
 
 // WebhookAck defines model for WebhookAck.

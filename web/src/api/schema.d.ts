@@ -879,9 +879,6 @@ export interface components {
             error: string;
             /** @description Human-readable detail, specific enough to act on. */
             message: string;
-            details?: {
-                [key: string]: unknown;
-            };
         };
         Health: {
             /** @enum {string} */
@@ -895,7 +892,7 @@ export interface components {
             /** @example database */
             name: string;
             ok: boolean;
-            message?: string;
+            message: string | null;
         };
         Version: {
             version: string;
@@ -903,9 +900,9 @@ export interface components {
             /** Format: date-time */
             built_at: string;
             go_version: string;
-            ffmpeg_version?: string;
+            ffmpeg_version: string | null;
             /** @description Hash of the compiled-in policy; changing it makes tagged files eligible again. */
-            policy_hash?: string;
+            policy_hash: string;
         };
         /**
          * @description One kind of work a plan carries (plan.md 7).
@@ -996,11 +993,16 @@ export interface components {
             full_hash_enabled: boolean;
         };
         PathMapping: {
-            /**
-             * Format: int64
-             * @description Absent when creating.
-             */
-            id?: number;
+            /** Format: int64 */
+            id: number;
+            /** @description Codarr's view of the path. */
+            local: string;
+            /** @description The other service's view of the same path. */
+            remote: string;
+            /** @description Lower is tried first. */
+            sort: number;
+        };
+        PathMappingInput: {
             /** @description Codarr's view of the path. */
             local: string;
             /** @description The other service's view of the same path. */
@@ -1009,16 +1011,16 @@ export interface components {
             sort: number;
         };
         PlexConfig: {
-            base_url: string;
+            base_url: string | null;
             /**
              * @description Always the masked placeholder `********` on read. The real token is
              *     never returned and never logged. On PUT, this exact value leaves the
              *     stored token untouched; anything else overwrites it.
              * @example ********
              */
-            token: string;
+            token: string | null;
             /** @description Stable X-Plex-Client-Identifier, generated once and persisted. */
-            client_identifier: string;
+            client_identifier: string | null;
             /** @description Partial scan of the containing directory after a replacement. */
             refresh_after: boolean;
             /** @description PUT /library/metadata/{ratingKey}/analyze after a replacement. */
@@ -1029,8 +1031,8 @@ export interface components {
              */
             guard_active_streams: boolean;
             /** Format: date-time */
-            last_tested_at?: string | null;
-            last_test_result?: string;
+            last_tested_at: string | null;
+            last_test_result: string | null;
             path_mappings: components["schemas"]["PathMapping"][];
             /** Format: date-time */
             updated_at: string;
@@ -1046,15 +1048,15 @@ export interface components {
             analyze_after: boolean;
             guard_active_streams: boolean;
             /** @description Replaces the whole mapping list. */
-            path_mappings: components["schemas"]["PathMapping"][];
+            path_mappings: components["schemas"]["PathMappingInput"][];
         };
         TestResult: {
             ok: boolean;
             message: string;
             /** Format: date-time */
             tested_at: string;
-            server_name?: string;
-            server_version?: string;
+            server_name: string | null;
+            server_version: string | null;
         };
         PlexLibrary: {
             /** @description The section key used in /library/sections/{key}/refresh. */
@@ -1075,7 +1077,7 @@ export interface components {
             remote_path: string;
             matched: boolean;
             /** Format: int64 */
-            mapping_id?: number | null;
+            mapping_id: number | null;
         };
         PlexAuthStart: {
             /** Format: int64 */
@@ -1085,7 +1087,7 @@ export interface components {
             auth_url: string;
             client_identifier: string;
             /** Format: date-time */
-            expires_at?: string | null;
+            expires_at: string | null;
         };
         PlexAuthPoll: {
             authorized: boolean;
@@ -1094,7 +1096,7 @@ export interface components {
              *     never returned by this API.
              */
             token_stored: boolean;
-            message?: string;
+            message: string;
         };
         ArrInstance: {
             /** Format: int64 */
@@ -1119,8 +1121,8 @@ export interface components {
             unmonitor_after: boolean;
             enabled: boolean;
             /** Format: date-time */
-            last_tested_at?: string | null;
-            last_test_result?: string;
+            last_tested_at: string | null;
+            last_test_result: string | null;
             path_mappings: components["schemas"]["PathMapping"][];
             /** Format: date-time */
             created_at: string;
@@ -1138,7 +1140,7 @@ export interface components {
             unmonitor_after: boolean;
             /** @default true */
             enabled: boolean;
-            path_mappings?: components["schemas"]["PathMapping"][];
+            path_mappings?: components["schemas"]["PathMappingInput"][];
         };
         ArrInstanceUpdate: {
             name: string;
@@ -1153,7 +1155,7 @@ export interface components {
             unmonitor_after: boolean;
             enabled: boolean;
             /** @description Replaces the whole mapping list. */
-            path_mappings: components["schemas"]["PathMapping"][];
+            path_mappings: components["schemas"]["PathMappingInput"][];
         };
         ArrRootFolder: {
             /**
@@ -1167,8 +1169,8 @@ export interface components {
             local_path: string;
             accessible: boolean;
             /** Format: int64 */
-            free_space?: number | null;
-            already_imported?: boolean;
+            free_space: number | null;
+            already_imported: boolean;
         };
         ImportRootsResult: {
             imported: number;
@@ -1213,12 +1215,11 @@ export interface components {
              * Format: int64
              * @description Null means files here are processed but nothing is notified.
              */
-            arr_instance_id?: number | null;
-            arr_instance_name?: string | null;
+            arr_instance_id: number | null;
+            arr_instance_name: string | null;
             /** @description Created by import-roots rather than by hand. */
             imported: boolean;
             enabled: boolean;
-            media_file_count?: number;
             /** Format: date-time */
             created_at: string;
         };
@@ -1239,7 +1240,7 @@ export interface components {
             codec: string;
             channels: number;
             /** @example 5.1 */
-            layout: string;
+            layout: string | null;
             /** @example eng */
             language: string;
         };
@@ -1254,24 +1255,24 @@ export interface components {
             path: string;
             filename: string;
             /** Format: int64 */
-            root_id?: number | null;
+            root_id: number | null;
             /** Format: int64 */
-            arr_instance_id?: number | null;
-            arr_instance_name?: string | null;
+            arr_instance_id: number | null;
+            arr_instance_name: string | null;
             /** Format: int64 */
             size_bytes: number;
-            container?: string;
-            video_codec?: string;
-            video_profile?: string;
-            video_level?: string;
-            width?: number;
-            height?: number;
-            video_bitrate_kbps?: number | null;
-            video_bitrate_source?: components["schemas"]["BitrateSource"];
+            container: string | null;
+            video_codec: string | null;
+            video_profile: string | null;
+            video_level: string | null;
+            width: number | null;
+            height: number | null;
+            video_bitrate_kbps: number | null;
+            video_bitrate_source: components["schemas"]["BitrateSource"] | null;
             is_hdr: boolean;
             audio: components["schemas"]["AudioSummary"][];
             subtitles: components["schemas"]["SubtitleSummary"][];
-            plan_kind?: components["schemas"]["PlanKind"];
+            plan_kind: components["schemas"]["PlanKind"] | null;
             status: components["schemas"]["MediaStatus"];
             provenance: components["schemas"]["Provenance"];
             ignored: boolean;
@@ -1280,9 +1281,9 @@ export interface components {
              * Format: date-time
              * @description When Codarr last promoted its own output over this path.
              */
-            codarr_processed_at?: string | null;
+            codarr_processed_at: string | null;
             /** Format: date-time */
-            analyzed_at?: string | null;
+            analyzed_at: string | null;
             /** Format: date-time */
             updated_at: string;
         };
@@ -1299,61 +1300,61 @@ export interface components {
             path: string;
             filename: string;
             /** Format: int64 */
-            root_id?: number | null;
+            root_id: number | null;
             /** Format: int64 */
-            arr_instance_id?: number | null;
-            arr_instance_name?: string | null;
+            arr_instance_id: number | null;
+            arr_instance_name: string | null;
             /** Format: int64 */
-            arr_entity_id?: number | null;
+            arr_entity_id: number | null;
             /** Format: int64 */
             size_bytes: number;
             /** Format: int64 */
             mtime: number;
             /** @description Greater than one fails preflight; a hardlinked file is never replaced. */
-            nlink?: number;
-            fingerprint?: string;
+            nlink: number | null;
+            fingerprint: string | null;
             /** @example xxh3-128 */
-            fingerprint_algo?: string;
-            container?: string;
-            video_codec?: string;
-            video_profile?: string;
-            video_level?: string;
-            width?: number;
-            height?: number;
-            video_bitrate_kbps?: number | null;
-            video_bitrate_source?: components["schemas"]["BitrateSource"];
+            fingerprint_algo: string | null;
+            container: string | null;
+            video_codec: string | null;
+            video_profile: string | null;
+            video_level: string | null;
+            width: number | null;
+            height: number | null;
+            video_bitrate_kbps: number | null;
+            video_bitrate_source: components["schemas"]["BitrateSource"] | null;
             is_hdr: boolean;
             audio: components["schemas"]["AudioSummary"][];
             subtitles: components["schemas"]["SubtitleSummary"][];
-            media_info?: components["schemas"]["MediaInfo"];
+            media_info: components["schemas"]["MediaInfo"] | null;
             /** @description Raw ffprobe output, for the collapsed technical section of the modal. */
-            probe_json?: string | null;
-            plan?: components["schemas"]["Plan"];
-            plan_kind?: components["schemas"]["PlanKind"];
+            probe_json: string | null;
+            plan: components["schemas"]["Plan"] | null;
+            plan_kind: components["schemas"]["PlanKind"] | null;
             plan_reasons: string[];
-            codarr_policy_hash?: string;
+            codarr_policy_hash: string | null;
             /** Format: int64 */
-            codarr_job_id?: number | null;
+            codarr_job_id: number | null;
             /** Format: date-time */
-            codarr_processed_at?: string | null;
+            codarr_processed_at: string | null;
             /** @description Empty means Codarr has never written this file. */
-            codarr_output_fingerprint?: string;
+            codarr_output_fingerprint: string | null;
             /** Format: int64 */
-            codarr_output_size?: number;
+            codarr_output_size: number | null;
             /** Format: int64 */
-            codarr_output_mtime?: number;
-            codarr_output_full_hash?: string;
+            codarr_output_mtime: number | null;
+            codarr_output_full_hash: string | null;
             /** Format: date-time */
-            integrity_checked_at?: string | null;
+            integrity_checked_at: string | null;
             provenance: components["schemas"]["Provenance"];
             status: components["schemas"]["MediaStatus"];
             ignored: boolean;
             codarr_tagged: boolean;
-            last_error?: string;
+            last_error: string | null;
             /** Format: int64 */
-            latest_job_id?: number | null;
+            latest_job_id: number | null;
             /** Format: date-time */
-            analyzed_at?: string | null;
+            analyzed_at: string | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -1366,8 +1367,8 @@ export interface components {
         MediaInfo: {
             container: string;
             /** Format: double */
-            duration_seconds?: number;
-            video?: components["schemas"]["VideoState"];
+            duration_seconds: number | null;
+            video: components["schemas"]["VideoState"] | null;
             audio: components["schemas"]["MediaInfoAudio"][];
             subtitles: components["schemas"]["MediaInfoSubtitle"][];
             attachments: number;
@@ -1377,12 +1378,12 @@ export interface components {
             /** @description Source stream index. */
             index: number;
             codec: string;
-            profile?: string;
+            profile: string | null;
             channels: number;
-            layout: string;
+            layout: string | null;
             language: string;
-            title?: string | null;
-            bitrate_kbps?: number | null;
+            title: string | null;
+            bitrate_kbps: number | null;
             default: boolean;
             forced: boolean;
             comment: boolean;
@@ -1392,7 +1393,7 @@ export interface components {
             index: number;
             codec: string;
             language: string;
-            title?: string | null;
+            title: string | null;
             default: boolean;
             forced: boolean;
         };
@@ -1408,12 +1409,12 @@ export interface components {
             /** @description Null for a dropped stream. */
             output_index: number | null;
             decision: components["schemas"]["Decision"];
-            reason: string;
-            language?: string;
-            title?: string;
-            target_codec?: string;
-            target_bitrate_bps?: number;
-            target_channels?: number;
+            reason: string | null;
+            language: string | null;
+            title: string | null;
+            target_codec: string | null;
+            target_bitrate_bps: number | null;
+            target_channels: number | null;
             default: boolean;
             forced: boolean;
             comment: boolean;
@@ -1436,12 +1437,12 @@ export interface components {
             deinterlace: boolean;
             hdr: boolean;
             dolby_vision: boolean;
-            dolby_vision_profile?: number;
+            dolby_vision_profile: number | null;
             /**
              * @description Zero until the sample probe has run, which is the first phase of a
              *     full job rather than something that happens at enqueue.
              */
-            target_video_bitrate_bps?: number;
+            target_video_bitrate_bps: number | null;
             reasons: string[];
             policy_hash: string;
         };
@@ -1466,8 +1467,8 @@ export interface components {
         };
         VideoState: {
             codec: string;
-            profile: string;
-            level: string;
+            profile: string | null;
+            level: string | null;
             width: number;
             height: number;
             /** Format: double */
@@ -1477,21 +1478,21 @@ export interface components {
              *     run; the UI shows "calculating" (plan.md 17.2).
              */
             bitrate_kbps: number | null;
-            pix_fmt: string;
+            pix_fmt: string | null;
             hdr: boolean;
             scan: components["schemas"]["ScanType"];
         };
         VideoTransform: {
             action: components["schemas"]["Decision"];
-            reason: string;
-            before?: components["schemas"]["VideoState"];
-            after?: components["schemas"]["VideoState"];
+            reason: string | null;
+            before: components["schemas"]["VideoState"] | null;
+            after: components["schemas"]["VideoState"] | null;
         };
         AudioState: {
             codec: string;
-            profile?: string;
+            profile: string | null;
             channels: number;
-            layout: string;
+            layout: string | null;
             bitrate_kbps: number | null;
         };
         AudioTransform: {
@@ -1501,9 +1502,9 @@ export interface components {
             language: string;
             title: string | null;
             action: components["schemas"]["Decision"];
-            reason?: string;
-            before?: components["schemas"]["AudioState"];
-            after?: components["schemas"]["AudioState"];
+            reason: string | null;
+            before: components["schemas"]["AudioState"] | null;
+            after: components["schemas"]["AudioState"] | null;
         };
         SubtitleState: {
             codec: string;
@@ -1515,9 +1516,9 @@ export interface components {
             output_index: number | null;
             language: string;
             action: components["schemas"]["Decision"];
-            reason?: string;
-            before?: components["schemas"]["SubtitleState"];
-            after?: components["schemas"]["SubtitleState"];
+            reason: string | null;
+            before: components["schemas"]["SubtitleState"] | null;
+            after: components["schemas"]["SubtitleState"] | null;
         };
         /**
          * @description Written at promotion, after the mtime restore. The immutable record of
@@ -1554,7 +1555,7 @@ export interface components {
             chapters: components["schemas"]["BeforeAfterInt"];
             size: components["schemas"]["SizeTransform"];
             duration_seconds: components["schemas"]["DurationTransform"];
-            output_identity?: components["schemas"]["OutputIdentity"];
+            output_identity: components["schemas"]["OutputIdentity"] | null;
         };
         JobSummary: {
             /** Format: int64 */
@@ -1571,39 +1572,39 @@ export interface components {
             /** @description Automatic re-queues after an interruption; caps at 3. */
             attempt: number;
             /** Format: double */
-            progress_pct?: number;
+            progress_pct: number | null;
             /**
              * Format: double
              * @description ffmpeg's speed multiplier relative to realtime.
              */
-            progress_speed?: number;
+            progress_speed: number | null;
             /**
              * Format: double
              * @description Frames per second ffmpeg is currently writing (plan.md 18.1).
              */
-            progress_fps?: number;
-            estimated_seconds?: number;
-            actual_seconds?: number;
-            encoder_used?: components["schemas"]["Encoder"];
-            decode_path?: components["schemas"]["DecodePath"];
+            progress_fps: number | null;
+            estimated_seconds: number | null;
+            actual_seconds: number | null;
+            encoder_used: components["schemas"]["Encoder"] | null;
+            decode_path: components["schemas"]["DecodePath"] | null;
             /** @description A software-encoder fallback turns a 20-minute job into a 4-hour one; the UI shouts about it. */
             fell_back: boolean;
-            fallback_reason?: string;
+            fallback_reason: string | null;
             /** Format: int64 */
-            source_size?: number;
+            source_size: number | null;
             /** Format: int64 */
-            output_size?: number;
+            output_size: number | null;
             /** @description What is holding the job in awaiting_stream_end. */
-            blocked_by?: string;
-            failure_code?: components["schemas"]["FailureCode"];
+            blocked_by: string | null;
+            failure_code: components["schemas"]["FailureCode"] | null;
             /** @description Always populated on failure, and specific enough to act on. */
-            failure_message?: string;
+            failure_message: string | null;
             /** Format: date-time */
             queued_at: string;
             /** Format: date-time */
-            started_at?: string | null;
+            started_at: string | null;
             /** Format: date-time */
-            finished_at?: string | null;
+            finished_at: string | null;
         };
         Job: {
             /** Format: int64 */
@@ -1613,51 +1614,51 @@ export interface components {
             media_path: string;
             media_filename: string;
             /** Format: int64 */
-            arr_instance_id?: number | null;
-            arr_instance_name?: string | null;
+            arr_instance_id: number | null;
+            arr_instance_name: string | null;
             kind: components["schemas"]["PlanKind"];
             origin: components["schemas"]["JobOrigin"];
             priority: number;
             state: components["schemas"]["JobState"];
             attempt: number;
             transform: components["schemas"]["TransformRecord"];
-            staging_path?: string;
+            staging_path: string | null;
             used_temp_dir: boolean;
-            ffmpeg_argv?: string[];
+            ffmpeg_argv: string[];
             /** @description Raw ffprobe output of the staged result, when one was taken. */
-            probe_result?: string | null;
+            probe_result: string | null;
             /** Format: double */
-            progress_pct?: number;
+            progress_pct: number | null;
             /** Format: double */
-            progress_speed?: number;
+            progress_speed: number | null;
             /**
              * Format: double
              * @description Frames per second ffmpeg is currently writing (plan.md 18.1).
              */
-            progress_fps?: number;
-            estimated_seconds?: number;
-            actual_seconds?: number;
-            encoder_used?: components["schemas"]["Encoder"];
-            decode_path?: components["schemas"]["DecodePath"];
+            progress_fps: number | null;
+            estimated_seconds: number | null;
+            actual_seconds: number | null;
+            encoder_used: components["schemas"]["Encoder"] | null;
+            decode_path: components["schemas"]["DecodePath"] | null;
             fell_back: boolean;
-            fallback_reason?: string;
+            fallback_reason: string | null;
             /** Format: int64 */
-            source_size?: number;
+            source_size: number | null;
             /** Format: int64 */
-            output_size?: number;
-            output_fingerprint?: string;
-            output_full_hash?: string;
-            blocked_by?: string;
-            failure_code?: components["schemas"]["FailureCode"];
-            failure_message?: string;
+            output_size: number | null;
+            output_fingerprint: string | null;
+            output_full_hash: string | null;
+            blocked_by: string | null;
+            failure_code: components["schemas"]["FailureCode"] | null;
+            failure_message: string | null;
             /** @description Included on ffmpeg_failed. */
-            stderr_tail?: string;
+            stderr_tail: string | null;
             /** Format: date-time */
             queued_at: string;
             /** Format: date-time */
-            started_at?: string | null;
+            started_at: string | null;
             /** Format: date-time */
-            finished_at?: string | null;
+            finished_at: string | null;
         };
         /** @description A done job, or a skipped file with no job behind it. */
         Completion: {
@@ -1665,7 +1666,7 @@ export interface components {
              * Format: int64
              * @description Null for a skipped file.
              */
-            job_id?: number | null;
+            job_id: number | null;
             /** Format: int64 */
             media_file_id: number;
             media_path: string;
@@ -1674,10 +1675,10 @@ export interface components {
             /** @description True when the analysis found nothing to do, so nothing was written. */
             skipped: boolean;
             /** Format: int64 */
-            source_size?: number | null;
+            source_size: number | null;
             /** Format: int64 */
-            output_size?: number | null;
-            actual_seconds?: number | null;
+            output_size: number | null;
+            actual_seconds: number | null;
             fell_back: boolean;
             /**
              * Format: date-time
@@ -1705,8 +1706,8 @@ export interface components {
              * Format: int64
              * @description The existing job when the enqueue was a no-op.
              */
-            job_id?: number | null;
-            plan_kind?: components["schemas"]["PlanKind"];
+            job_id: number | null;
+            plan_kind: components["schemas"]["PlanKind"] | null;
             reason: string;
         };
         /** @description A file counts under every label it carries, so the label counts overlap. skip is disjoint. */
@@ -1748,7 +1749,7 @@ export interface components {
             /** @description Empty on a dry run. */
             queued_job_ids: number[];
             /** @description The files behind `count`, so the confirmation can name them. */
-            media_file_ids?: number[];
+            media_file_ids: number[];
         };
         VerifyIntegrityRequest: {
             ids: number[];
@@ -1763,17 +1764,17 @@ export interface components {
              */
             ok: boolean;
             provenance: components["schemas"]["Provenance"];
-            recorded_fingerprint?: string;
-            current_fingerprint?: string;
-            recorded_full_hash?: string;
-            current_full_hash?: string;
+            recorded_fingerprint: string | null;
+            current_fingerprint: string | null;
+            recorded_full_hash: string | null;
+            current_full_hash: string | null;
             /** @description Only true when a whole-file hash was recorded at promotion. */
             full_hash_checked: boolean;
             /** Format: int64 */
-            recorded_size_bytes?: number;
+            recorded_size_bytes: number | null;
             /** Format: int64 */
-            current_size_bytes?: number;
-            message?: string;
+            current_size_bytes: number | null;
+            message: string;
             /** Format: date-time */
             checked_at: string;
         };
@@ -1787,9 +1788,9 @@ export interface components {
             media_file_id: number;
             path: string;
             filename: string;
-            video_codec?: string;
-            current_video_bitrate_kbps?: number;
-            target_video_bitrate_kbps?: number;
+            video_codec: string | null;
+            current_video_bitrate_kbps: number | null;
+            target_video_bitrate_kbps: number | null;
             /** Format: int64 */
             current_bytes: number;
             /** Format: int64 */
@@ -1840,9 +1841,7 @@ export interface components {
             media_file_id: number;
             path: string;
             filename: string;
-            session_user?: string;
-            session_player?: string;
-            session_key?: string;
+            session_user: string | null;
             /** Format: date-time */
             waiting_since: string;
             waiting_seconds: number;
@@ -1851,7 +1850,7 @@ export interface components {
             paused: boolean;
             /** @description Jobs in queued. */
             depth: number;
-            running?: components["schemas"]["JobSummary"];
+            running: components["schemas"]["JobSummary"] | null;
             /** @description In execution order. */
             queued: components["schemas"]["JobSummary"][];
             awaiting_stream_end: components["schemas"]["AwaitingStreamEnd"][];
@@ -1866,22 +1865,22 @@ export interface components {
             /** @enum {string} */
             direction: "encode" | "decode";
             works: boolean;
-            error?: string;
-            ffmpeg_version?: string;
+            error: string | null;
+            ffmpeg_version: string | null;
             /** Format: date-time */
             probed_at: string;
         };
         Hardware: {
-            qsv_device: string;
-            ffmpeg_version?: string;
-            selected_encoder?: components["schemas"]["Encoder"];
+            qsv_device: string | null;
+            ffmpeg_version: string | null;
+            selected_encoder: components["schemas"]["Encoder"] | null;
             capabilities: components["schemas"]["HWCapability"][];
             /** @description The hard-coded Gen 9.5 decode set. Anything else decodes in software. */
             hardware_decode_codecs: string[];
             /** @description What to do when a probe failed; a Main10 failure is almost always the driver stack. */
-            remediation?: string;
+            remediation: string | null;
             /** Format: date-time */
-            probed_at?: string | null;
+            probed_at: string | null;
         };
         ArrWebhookMovie: {
             /** Format: int64 */
@@ -1954,9 +1953,9 @@ export interface components {
             received: boolean;
             message: string;
             /** Format: int64 */
-            media_file_id?: number | null;
+            media_file_id: number | null;
             /** Format: int64 */
-            job_id?: number | null;
+            job_id: number | null;
         };
         Stats: {
             files_total: number;
@@ -1980,7 +1979,7 @@ export interface components {
             /** Format: int64 */
             encode_seconds: number;
             /** Format: double */
-            avg_saving_pct?: number;
+            avg_saving_pct: number | null;
         };
         /** @description A file can need work for more than one reason, so these overlap. */
         CompatibilityReasons: {
@@ -2005,7 +2004,7 @@ export interface components {
             /** Format: date-time */
             generated_at: string;
             queue_paused: boolean;
-            current_job?: components["schemas"]["JobSummary"];
+            current_job: components["schemas"]["JobSummary"] | null;
             queue_depth: number;
             /** @description In execution order. */
             queue: components["schemas"]["JobSummary"][];
@@ -2026,9 +2025,9 @@ export interface components {
             category: string;
             message: string;
             /** Format: int64 */
-            media_file_id?: number | null;
+            media_file_id: number | null;
             /** Format: int64 */
-            job_id?: number | null;
+            job_id: number | null;
             /** Format: date-time */
             created_at: string;
         };
@@ -2088,7 +2087,7 @@ export interface components {
             profile: string;
             bit_depth: number;
             /** @description hvc1 rather than ffmpeg's default hev1, which Apple-derived players refuse. */
-            mp4_tag?: string;
+            mp4_tag: string;
         };
         PolicyVideo: {
             copy_rule: components["schemas"]["PolicyVideoCopyRule"];
@@ -2110,7 +2109,7 @@ export interface components {
             codec: string;
             bitrate_kbps: number;
             /** @description Set for 7 or more channels, which downmix to 5.1. */
-            downmix_channels?: number;
+            downmix_channels: number | null;
         };
         PolicyAudio: {
             copy_list: components["schemas"]["PolicyAudioCopyRule"][];

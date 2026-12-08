@@ -148,7 +148,7 @@ func TestUpdatePlex_RejectsARelativePathMapping(t *testing.T) {
 
 	rec := h.do(t, "PUT", "/api/plex", gen.PlexConfigUpdate{
 		BaseUrl:      "http://plex:32400",
-		PathMappings: []gen.PathMapping{{Local: "media", Remote: "/data"}},
+		PathMappings: []gen.PathMappingInput{{Local: "media", Remote: "/data"}},
 		Token:        domain.MaskedSecret,
 	})
 

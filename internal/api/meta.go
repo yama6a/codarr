@@ -46,7 +46,7 @@ func (s *Server) GetVersion(_ context.Context, _ gen.GetVersionRequestObject) (g
 		Commit:        s.build.Commit,
 		FfmpegVersion: strPtr(s.ffmpeg),
 		GoVersion:     s.build.GoVersion,
-		PolicyHash:    new(decide.PolicyHash()),
+		PolicyHash:    decide.PolicyHash(),
 		Version:       s.build.Version,
 	}, nil
 }

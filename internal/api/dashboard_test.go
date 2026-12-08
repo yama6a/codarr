@@ -117,6 +117,7 @@ func TestGetDashboard_ReturnsEverythingThePollNeeds(t *testing.T) {
 
 	require.Len(t, got.Queue, 1)
 	require.Equal(t, int64(2), got.Queue[0].Id)
+	require.Nil(t, got.Queue[0].ProgressPct, "a queued job has not started")
 	require.Equal(t, 1, got.QueueDepth)
 	require.False(t, got.QueuePaused)
 
@@ -182,6 +183,31 @@ func TestGetQueue_ReportsTheWorkersView(t *testing.T) {
 	require.Equal(t, 1, got.Depth)
 	require.Len(t, got.Queued, 1)
 	require.Len(t, got.AwaitingStreamEnd, 1)
+}
+
+func TestGetQueue_ProgressIsNullUntilTheJobStartsThenKeepsZero(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t)
+	dashboardStore(h)
+
+	started := testNow
+	h.store.ListJobsFunc = func(_ context.Context, f store.JobFilter) ([]domain.Job, int, error) {
+		if f.State[0] == domain.JobRunning {
+			return []domain.Job{{ID: 1, State: domain.JobRunning, StartedAt: &started}}, 1, nil
+		}
+
+		return []domain.Job{{ID: 2, State: domain.JobQueued}}, 1, nil
+	}
+
+	rec := h.do(t, "GET", "/api/queue", nil)
+	got := decodeInto[gen.QueueState](t, rec, 200)
+
+	require.NotNil(t, got.Running.ProgressPct)
+	require.Zero(t, *got.Running.ProgressPct)
+	require.Nil(t, got.Queued[0].ProgressPct)
+	require.Contains(t, rec.Body.String(), `"failure_code":null`)
+	require.Contains(t, rec.Body.String(), `"progress_pct":null`)
 }
 
 func TestPauseAndResumeQueue_GoThroughTheWorkerNotTheSettingsRow(t *testing.T) {

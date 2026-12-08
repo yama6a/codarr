@@ -50,8 +50,8 @@ func policyVideo(p decide.Snapshot) gen.PolicyVideo {
 		},
 		DropAttachedPictures: true,
 		EncodeTargets: []gen.PolicyEncodeTarget{
-			{BitDepth: 8, Codec: p.VideoEncodeCodec, Profile: p.VideoEncodeProfileSDR, Source: "SDR", Mp4Tag: new("hvc1")},
-			{BitDepth: 10, Codec: p.VideoEncodeCodec, Profile: p.VideoEncodeProfileHDR, Source: "HDR", Mp4Tag: new("hvc1")},
+			{BitDepth: 8, Codec: p.VideoEncodeCodec, Profile: p.VideoEncodeProfileSDR, Source: "SDR", Mp4Tag: "hvc1"},
+			{BitDepth: 10, Codec: p.VideoEncodeCodec, Profile: p.VideoEncodeProfileHDR, Source: "HDR", Mp4Tag: "hvc1"},
 		},
 		HardwareDecodeCodecs: decide.HardwareDecodeCodecs(),
 		LevelRewrite: gen.PolicyLevelRewrite{

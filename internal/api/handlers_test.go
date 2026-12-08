@@ -222,7 +222,8 @@ func TestGetHardware_ServesTheCacheAndProbeForcesAFreshRun(t *testing.T) {
 	got := decodeInto[gen.Hardware](t, h.do(t, "GET", "/api/hardware", nil), 200)
 
 	require.Len(t, got.Capabilities, 2)
-	require.Equal(t, "/dev/dri/renderD128", got.QsvDevice)
+	require.NotNil(t, got.QsvDevice)
+	require.Equal(t, "/dev/dri/renderD128", *got.QsvDevice)
 	require.NotNil(t, got.FfmpegVersion)
 	require.Equal(t, "7.1", *got.FfmpegVersion)
 	require.NotNil(t, got.SelectedEncoder)
@@ -289,8 +290,7 @@ func TestListJobs_AndGetJobCarryTheTransformRecord(t *testing.T) {
 	require.Len(t, detail.Transform.Subtitles, 1)
 	require.NotNil(t, detail.Transform.OutputIdentity)
 	require.Equal(t, "xxh3-128:out", detail.Transform.OutputIdentity.Fingerprint)
-	require.NotNil(t, detail.FfmpegArgv)
-	require.Equal(t, []string{"-nostdin", "-i", "in.mkv"}, *detail.FfmpegArgv)
+	require.Equal(t, []string{"-nostdin", "-i", "in.mkv"}, detail.FfmpegArgv)
 }
 
 func TestCancelAndRestartJob(t *testing.T) {
@@ -434,8 +434,7 @@ func TestListArrRootFolders_ReportsTheMappedLocalPath(t *testing.T) {
 	require.Len(t, got, 1)
 	require.Equal(t, "/media", got[0].Path)
 	require.Equal(t, "/media/movies", got[0].LocalPath)
-	require.NotNil(t, got[0].AlreadyImported)
-	require.False(t, *got[0].AlreadyImported)
+	require.False(t, got[0].AlreadyImported)
 }
 
 // plan.md 16.2: a root another enabled instance already claims is surfaced, not

@@ -43,7 +43,7 @@ func hardwareView(caps hardware.Capabilities) gen.Hardware {
 		Capabilities:         entries,
 		FfmpegVersion:        strPtr(caps.FfmpegVersion),
 		HardwareDecodeCodecs: decide.HardwareDecodeCodecs(),
-		QsvDevice:            caps.Device,
+		QsvDevice:            strPtr(caps.Device),
 		Remediation:          strPtr(caps.Remediation()),
 	}
 

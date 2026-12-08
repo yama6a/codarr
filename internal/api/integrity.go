@@ -55,7 +55,7 @@ func (s *Server) VerifyMediaIntegrityBulk(
 			res = gen.IntegrityResult{
 				CheckedAt:   s.clk.Now(),
 				MediaFileId: id,
-				Message:     new(err.Error()),
+				Message:     err.Error(),
 				Ok:          false,
 			}
 		}
@@ -97,7 +97,7 @@ func (s *Server) verifyOne(ctx context.Context, id int64) (gen.IntegrityResult, 
 	// form has to report the one bad file and carry on.
 	info, err := s.fs.Stat(media.Path)
 	if err != nil {
-		res.Message = new("the file could not be stat'ed: " + err.Error())
+		res.Message = "the file could not be stat'ed: " + err.Error()
 
 		return res, nil //nolint:nilerr // an unreadable file is reported, not raised
 	}
@@ -106,7 +106,7 @@ func (s *Server) verifyOne(ctx context.Context, id int64) (gen.IntegrityResult, 
 
 	current, err := s.fp.Sparse(media.Path)
 	if err != nil {
-		res.Message = new("the fingerprint could not be computed: " + err.Error())
+		res.Message = "the fingerprint could not be computed: " + err.Error()
 
 		return res, nil //nolint:nilerr // an unreadable file is reported, not raised
 	}
@@ -120,7 +120,7 @@ func (s *Server) verifyOne(ctx context.Context, id int64) (gen.IntegrityResult, 
 	if media.CodarrOutputFullHash != "" {
 		fullHash, err = s.fp.Full(media.Path)
 		if err != nil {
-			res.Message = new("the whole-file hash could not be computed: " + err.Error())
+			res.Message = "the whole-file hash could not be computed: " + err.Error()
 
 			return res, nil //nolint:nilerr // an unreadable file is reported, not raised
 		}
@@ -138,7 +138,7 @@ func (s *Server) verifyOne(ctx context.Context, id int64) (gen.IntegrityResult, 
 		res.Provenance = gen.ProvenanceModifiedSinceTranscode
 	}
 
-	res.Message = new(integrityMessage(res.Ok, provenance))
+	res.Message = integrityMessage(res.Ok, provenance)
 
 	if err := s.store.SetMediaIntegrity(ctx, media.ID, current, fullHash, now); err != nil {
 		return gen.IntegrityResult{}, fmt.Errorf("record the integrity check for media file %d: %w", media.ID, err)

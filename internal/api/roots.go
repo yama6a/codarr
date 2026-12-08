@@ -24,7 +24,7 @@ func (s *Server) ListRoots(ctx context.Context, _ gen.ListRootsRequestObject) (g
 
 	out := make([]gen.Root, 0, len(roots))
 	for _, r := range roots {
-		out = append(out, root(r, instanceName(names, r.ArrInstanceID), nil))
+		out = append(out, root(r, instanceName(names, r.ArrInstanceID)))
 	}
 
 	return gen.ListRoots200JSONResponse{Roots: out, Conflicts: contestedRoots(roots, names)}, nil
@@ -83,7 +83,7 @@ func (s *Server) CreateRoot(
 		return gen.CreateRootdefaultJSONResponse(s.fail(err)), nil
 	}
 
-	return gen.CreateRoot201JSONResponse(root(created, instanceName(names, created.ArrInstanceID), nil)), nil
+	return gen.CreateRoot201JSONResponse(root(created, instanceName(names, created.ArrInstanceID))), nil
 }
 
 // DeleteRoot removes a root. The media rows under it are kept: they carry the

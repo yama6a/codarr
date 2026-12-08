@@ -48,7 +48,7 @@ func summarise(probeJSON string) probeSummary {
 			Channels: s.Channels,
 			Codec:    s.CodecName,
 			Language: s.Language(),
-			Layout:   s.ChannelLayout,
+			Layout:   strPtr(s.ChannelLayout),
 		})
 	}
 
@@ -90,9 +90,9 @@ func probeVideoState(v ffprobe.Stream) *gen.VideoState {
 		Fps:         v.FrameRate(),
 		Hdr:         v.IsHDR(),
 		Height:      v.Height,
-		Level:       v.LevelString(),
-		PixFmt:      v.PixFmt,
-		Profile:     v.Profile,
+		Level:       strPtr(v.LevelString()),
+		PixFmt:      strPtr(v.PixFmt),
+		Profile:     strPtr(v.Profile),
 		Scan:        scanOf(v),
 		Width:       v.Width,
 	}
@@ -126,7 +126,7 @@ func probeAudio(index int, s ffprobe.Stream) gen.MediaInfoAudio {
 		Forced:         s.Disposition.Forced == 1,
 		Index:          index,
 		Language:       s.Language(),
-		Layout:         s.ChannelLayout,
+		Layout:         strPtr(s.ChannelLayout),
 		Profile:        strPtr(s.Profile),
 		Title:          strPtr(s.Title()),
 		VisualImpaired: s.Disposition.VisualImpaired == 1,

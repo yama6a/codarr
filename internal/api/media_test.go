@@ -308,8 +308,7 @@ func TestVerifyMediaIntegrityBulk_UnreadableFileIsReportedNotFatal(t *testing.T)
 	require.Equal(t, 2, got.Checked)
 	require.Equal(t, 2, got.Mismatched)
 	require.Len(t, got.Results, 2)
-	require.NotNil(t, got.Results[0].Message)
-	require.Contains(t, *got.Results[0].Message, "fingerprint could not be computed")
+	require.Contains(t, got.Results[0].Message, "fingerprint could not be computed")
 }
 
 func TestVerifyMediaIntegrityBulk_EmptyBodyChecksNothing(t *testing.T) {

@@ -46,7 +46,7 @@ func pathMappings(in []domain.PathMapping) []gen.PathMapping {
 	out := make([]gen.PathMapping, 0, len(in))
 	for _, m := range in {
 		out = append(out, gen.PathMapping{
-			Id:     int64Ptr(m.ID),
+			Id:     m.ID,
 			Local:  m.Local,
 			Remote: m.Remote,
 			Sort:   m.Sort,
@@ -56,7 +56,7 @@ func pathMappings(in []domain.PathMapping) []gen.PathMapping {
 	return out
 }
 
-func domainMappings(in []gen.PathMapping) ([]domain.PathMapping, error) {
+func domainMappings(in []gen.PathMappingInput) ([]domain.PathMapping, error) {
 	out := make([]domain.PathMapping, 0, len(in))
 
 	for i, m := range in {
@@ -101,7 +101,7 @@ func arrInstance(a domain.ArrInstance, mappings []domain.PathMapping) gen.ArrIns
 	}
 }
 
-func root(r domain.Root, instanceName string, fileCount *int) gen.Root {
+func root(r domain.Root, instanceName string) gen.Root {
 	return gen.Root{
 		ArrInstanceId:   r.ArrInstanceID,
 		ArrInstanceName: strPtr(instanceName),
@@ -109,7 +109,6 @@ func root(r domain.Root, instanceName string, fileCount *int) gen.Root {
 		Enabled:         r.Enabled,
 		Id:              r.ID,
 		Imported:        r.Imported,
-		MediaFileCount:  fileCount,
 		Path:            r.Path,
 	}
 }
@@ -118,14 +117,14 @@ func root(r domain.Root, instanceName string, fileCount *int) gen.Root {
 func plexConfig(c domain.PlexConfig, mappings []domain.PathMapping) gen.PlexConfig {
 	return gen.PlexConfig{
 		AnalyzeAfter:       c.AnalyzeAfter,
-		BaseUrl:            c.BaseURL,
-		ClientIdentifier:   c.ClientIdentifier,
+		BaseUrl:            strPtr(c.BaseURL),
+		ClientIdentifier:   strPtr(c.ClientIdentifier),
 		GuardActiveStreams: c.GuardActiveStreams,
 		LastTestResult:     strPtr(c.LastTestResult),
 		LastTestedAt:       c.LastTestedAt,
 		PathMappings:       pathMappings(mappings),
 		RefreshAfter:       c.RefreshAfter,
-		Token:              masked(c.Token),
+		Token:              strPtr(masked(c.Token)),
 		UpdatedAt:          c.UpdatedAt,
 	}
 }
@@ -180,7 +179,7 @@ func streamPlan(s domain.StreamPlan) gen.StreamPlan {
 		Forced:           s.Forced,
 		Language:         strPtr(s.Language),
 		OutputIndex:      s.OutputIndex,
-		Reason:           s.Reason,
+		Reason:           strPtr(s.Reason),
 		SourceIndex:      s.SourceIndex,
 		TargetBitrateBps: intPtr(s.TargetBitrate),
 		TargetChannels:   intPtr(s.TargetChannels),
@@ -240,7 +239,7 @@ func transformRecord(t domain.TransformRecord) gen.TransformRecord {
 			Action: gen.Decision(t.Video.Action),
 			After:  videoState(t.Video.After),
 			Before: videoState(t.Video.Before),
-			Reason: t.Video.Reason,
+			Reason: strPtr(t.Video.Reason),
 		},
 	}
 }
@@ -271,9 +270,9 @@ func videoState(v *domain.VideoState) *gen.VideoState {
 		Fps:         v.FPS,
 		Hdr:         v.HDR,
 		Height:      v.Height,
-		Level:       v.Level,
-		PixFmt:      v.PixFmt,
-		Profile:     v.Profile,
+		Level:       strPtr(v.Level),
+		PixFmt:      strPtr(v.PixFmt),
+		Profile:     strPtr(v.Profile),
 		Scan:        gen.ScanType(v.Scan),
 		Width:       v.Width,
 	}
@@ -288,7 +287,7 @@ func audioState(a *domain.AudioState) *gen.AudioState {
 		BitrateKbps: a.BitrateKbps,
 		Channels:    a.Channels,
 		Codec:       a.Codec,
-		Layout:      a.Layout,
+		Layout:      strPtr(a.Layout),
 		Profile:     strPtr(a.Profile),
 	}
 }

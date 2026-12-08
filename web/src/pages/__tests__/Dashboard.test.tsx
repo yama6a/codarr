@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Dashboard from '../Dashboard';
 import { completion, dashboard, jobSummary } from '../../../test/fixtures';
+import type { Dashboard as DashboardData } from '../../api/types';
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -69,6 +70,21 @@ describe('Dashboard', () => {
     expect(alert).toHaveTextContent('Software encoder fallback');
     expect(alert).toHaveTextContent('QSV device busy');
     expect(alert.className).toContain('border-red-500');
+  });
+
+  it('reads null API values like missing keys', async () => {
+    // The API sends null for these fields once every response key is required.
+    const data = dashboard({
+      current_job: null,
+      stats: { ...dashboard().stats, avg_saving_pct: null },
+    } as unknown as Partial<DashboardData>);
+    mocks.get.mockResolvedValue({ data });
+
+    renderDashboard();
+
+    expect(await screen.findByText('Nothing is running right now.')).toBeInTheDocument();
+    const hint = screen.getByText(/ in, .* out/);
+    expect(hint).not.toHaveTextContent('average');
   });
 
   it('renders a negative space saving with its sign', async () => {

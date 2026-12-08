@@ -138,8 +138,7 @@ export default function SettingsRoots() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-mono text-sm text-slate-100">{root.path}</p>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    {root.arr_instance_name ?? 'no instance'},{' '}
-                    {(root.media_file_count ?? 0).toLocaleString()} files, added{' '}
+                    {root.arr_instance_name ?? 'no instance'}, added{' '}
                     {formatDateTime(root.created_at)}
                   </p>
                 </div>

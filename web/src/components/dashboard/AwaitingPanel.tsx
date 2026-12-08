@@ -9,9 +9,7 @@ interface AwaitingPanelProps {
 }
 
 function blockedBy(item: AwaitingStreamEnd): string {
-  const who = item.session_user || 'a Plex session';
-  const player = item.session_player ? ` on ${item.session_player}` : '';
-  return `${who}${player}`;
+  return item.session_user || 'a Plex session';
 }
 
 export function AwaitingPanel({ items, onOpen }: AwaitingPanelProps) {

@@ -18,7 +18,7 @@ export function formatSignedBytes(bytes: number, digits = 1): string {
 }
 
 export function formatDuration(seconds: number | undefined | null): string {
-  if (seconds === undefined || seconds === null || !Number.isFinite(seconds)) {
+  if (seconds == null || !Number.isFinite(seconds)) {
     return 'unknown';
   }
   const total = Math.max(0, Math.round(seconds));
@@ -94,14 +94,14 @@ export function elapsedSeconds(since: string | undefined | null, now = Date.now(
 }
 
 export function formatPercent(pct: number | undefined | null, digits = 1): string {
-  if (pct === undefined || pct === null || !Number.isFinite(pct)) {
+  if (pct == null || !Number.isFinite(pct)) {
     return 'n/a';
   }
   return `${pct.toFixed(digits)}%`;
 }
 
 export function formatBitrate(kbps: number | undefined | null): string {
-  if (kbps === undefined || kbps === null) {
+  if (kbps == null) {
     return 'calculating';
   }
   if (kbps >= 1000) {

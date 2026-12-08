@@ -345,7 +345,7 @@ export default function SettingsArr() {
                       <span className="font-mono text-slate-300">{folder.local_path}</span>
                       {!folder.accessible && <Badge tone="danger">not accessible</Badge>}
                       {folder.already_imported && <Badge tone="neutral">already imported</Badge>}
-                      {folder.free_space !== null && folder.free_space !== undefined && (
+                      {folder.free_space != null && (
                         <span className="text-slate-500">
                           {formatBytes(folder.free_space)} free
                         </span>

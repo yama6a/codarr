@@ -19,7 +19,7 @@ import { jobStateTone } from '../../lib/tone';
 import type { JobSummary } from '../../api/types';
 
 interface CurrentJobPanelProps {
-  job?: JobSummary;
+  job?: JobSummary | null;
   paused: boolean;
   onCancel: (jobId: number) => void;
   onOpen: (job: JobSummary) => void;
@@ -44,7 +44,7 @@ export function CurrentJobPanel({
   onOpen,
   cancelling,
 }: CurrentJobPanelProps) {
-  const now = useNow(job !== undefined);
+  const now = useNow(job != null);
 
   if (!job) {
     return (

@@ -23,8 +23,8 @@ import type {
 
 function toUpdate(config: PlexConfig): PlexConfigUpdate {
   return {
-    base_url: config.base_url,
-    token: config.token,
+    base_url: config.base_url ?? '',
+    token: config.token ?? '',
     refresh_after: config.refresh_after,
     analyze_after: config.analyze_after,
     guard_active_streams: config.guard_active_streams,

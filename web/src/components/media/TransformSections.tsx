@@ -199,8 +199,7 @@ export function TransformSections({ transform, produced }: TransformSectionsProp
               estimated {formatDuration(transform.duration_seconds.estimated)}
             </p>
             <p className="mt-0.5 text-xs text-slate-400">
-              {transform.duration_seconds.actual === null ||
-              transform.duration_seconds.actual === undefined ? (
+              {transform.duration_seconds.actual == null ? (
                 <Badge tone="neutral">actual pending</Badge>
               ) : (
                 `actual ${formatDuration(transform.duration_seconds.actual)}`

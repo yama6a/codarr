@@ -12,7 +12,6 @@ import { PathMappings } from '../../components/settings/PathMappings';
 import { SecretInput } from '../../components/settings/SecretInput';
 import { TestResultLine } from '../../components/settings/TestResultLine';
 import type {
-  PathMapping,
   PlexAuthStart,
   PlexConfig,
   PlexConfigUpdate,
@@ -130,10 +129,7 @@ export default function SettingsPlex() {
               params: { path: { pin_id: started.pin_id } },
             }),
           );
-          setPinMessage(
-            poll.message ??
-              (poll.authorized ? 'Authorized.' : 'Waiting for the PIN to be claimed.'),
-          );
+          setPinMessage(poll.message);
           if (poll.token_stored) {
             clearInterval(pinTimer.current);
             setPin(null);
@@ -266,7 +262,7 @@ export default function SettingsPlex() {
           <PathMappings
             value={form.path_mappings}
             remoteLabel="Plex path"
-            onChange={(next: PathMapping[]) => set('path_mappings', next)}
+            onChange={(next) => set('path_mappings', next)}
           />
 
           <div className="border-t border-slate-800 pt-4">

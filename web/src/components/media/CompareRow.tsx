@@ -8,7 +8,7 @@ interface CompareRowProps {
   label: string;
   sublabel?: string;
   action?: Decision;
-  reason?: string;
+  reason?: string | null;
   before: React.ReactNode;
   after: React.ReactNode;
 }

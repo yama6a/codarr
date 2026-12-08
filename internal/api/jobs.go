@@ -316,7 +316,7 @@ func jobSummary(j domain.Job, path string) gen.JobSummary {
 		OutputSize:       int64Ptr(j.OutputSize),
 		Priority:         j.Priority,
 		ProgressFps:      floatPtr(j.ProgressFPS),
-		ProgressPct:      floatPtr(j.ProgressPct),
+		ProgressPct:      progressPct(j),
 		ProgressSpeed:    floatPtr(j.ProgressSpeed),
 		QueuedAt:         j.QueuedAt,
 		SourceSize:       int64Ptr(j.SourceSize),
@@ -326,7 +326,7 @@ func jobSummary(j domain.Job, path string) gen.JobSummary {
 }
 
 func jobDetail(j domain.Job, media domain.MediaFile, instance string) gen.Job {
-	out := gen.Job{
+	return gen.Job{
 		ActualSeconds:     intPtr(j.ActualSeconds),
 		ArrInstanceId:     media.ArrInstanceID,
 		ArrInstanceName:   strPtr(instance),
@@ -339,6 +339,7 @@ func jobDetail(j domain.Job, media domain.MediaFile, instance string) gen.Job {
 		FailureMessage:    strPtr(j.FailureMessage),
 		FallbackReason:    strPtr(j.FallbackReason),
 		FellBack:          j.FellBack,
+		FfmpegArgv:        nonNilStrings(j.FfmpegArgv),
 		FinishedAt:        j.FinishedAt,
 		Id:                j.ID,
 		Kind:              planKind(j.Kind),
@@ -352,7 +353,7 @@ func jobDetail(j domain.Job, media domain.MediaFile, instance string) gen.Job {
 		Priority:          j.Priority,
 		ProbeResult:       strPtr(media.ProbeJSON),
 		ProgressFps:       floatPtr(j.ProgressFPS),
-		ProgressPct:       floatPtr(j.ProgressPct),
+		ProgressPct:       progressPct(j),
 		ProgressSpeed:     floatPtr(j.ProgressSpeed),
 		QueuedAt:          j.QueuedAt,
 		SourceSize:        int64Ptr(j.SourceSize),
@@ -363,12 +364,15 @@ func jobDetail(j domain.Job, media domain.MediaFile, instance string) gen.Job {
 		Transform:         transformRecord(j.Transform),
 		UsedTempDir:       j.UsedTempDir,
 	}
+}
 
-	if len(j.FfmpegArgv) > 0 {
-		out.FfmpegArgv = &j.FfmpegArgv
+// progressPct is nil until the job starts, so a real 0 % stays visible.
+func progressPct(j domain.Job) *float64 {
+	if j.StartedAt == nil {
+		return nil
 	}
 
-	return out
+	return &j.ProgressPct
 }
 
 func decodePathPtr(d domain.DecodePath) *gen.DecodePath {

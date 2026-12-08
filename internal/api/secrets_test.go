@@ -82,7 +82,7 @@ func TestUpdateArrInstance_MaskKeepsTheStoredKey(t *testing.T) {
 		Enabled:      true,
 		Flavour:      gen.FlavourRadarr,
 		Name:         "radarr-4k",
-		PathMappings: []gen.PathMapping{},
+		PathMappings: []gen.PathMappingInput{},
 		RescanAfter:  true,
 	})
 
@@ -104,7 +104,7 @@ func TestUpdateArrInstance_NewValueReplacesTheStoredKey(t *testing.T) {
 		Enabled:      true,
 		Flavour:      gen.FlavourRadarr,
 		Name:         "radarr-4k",
-		PathMappings: []gen.PathMapping{},
+		PathMappings: []gen.PathMappingInput{},
 		RescanAfter:  true,
 	})
 
@@ -128,7 +128,7 @@ func TestUpdateArrInstance_EmptyValueKeepsTheStoredKey(t *testing.T) {
 		Enabled:      true,
 		Flavour:      gen.FlavourRadarr,
 		Name:         "radarr-4k",
-		PathMappings: []gen.PathMapping{},
+		PathMappings: []gen.PathMappingInput{},
 	})
 
 	require.Equal(t, 200, rec.Code, rec.Body.String())
@@ -197,8 +197,23 @@ func TestGetPlex_NeverReturnsTheToken(t *testing.T) {
 	rec := h.do(t, "GET", "/api/plex", nil)
 	got := decodeInto[gen.PlexConfig](t, rec, 200)
 
-	require.Equal(t, domain.MaskedSecret, got.Token)
+	require.NotNil(t, got.Token)
+	require.Equal(t, domain.MaskedSecret, *got.Token)
 	require.NotContains(t, rec.Body.String(), storedToken)
+}
+
+func TestGetPlex_FreshInstallSendsNullNotEmptyStrings(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t)
+	cfg := domain.PlexConfig{}
+	withPlexConfig(h.store, &cfg)
+
+	body := h.do(t, "GET", "/api/plex", nil).Body.String()
+
+	require.Contains(t, body, `"base_url":null`)
+	require.Contains(t, body, `"token":null`)
+	require.Contains(t, body, `"client_identifier":null`)
 }
 
 func TestUpdatePlex_MaskKeepsTheStoredToken(t *testing.T) {
@@ -212,7 +227,7 @@ func TestUpdatePlex_MaskKeepsTheStoredToken(t *testing.T) {
 		AnalyzeAfter:       true,
 		BaseUrl:            "http://plex:32400",
 		GuardActiveStreams: true,
-		PathMappings:       []gen.PathMapping{},
+		PathMappings:       []gen.PathMappingInput{},
 		RefreshAfter:       true,
 		Token:              domain.MaskedSecret,
 	})
@@ -231,7 +246,7 @@ func TestUpdatePlex_NewValueReplacesTheStoredToken(t *testing.T) {
 
 	rec := h.do(t, "PUT", "/api/plex", gen.PlexConfigUpdate{
 		BaseUrl:      "http://plex:32400",
-		PathMappings: []gen.PathMapping{},
+		PathMappings: []gen.PathMappingInput{},
 		Token:        "rotated-token",
 	})
 

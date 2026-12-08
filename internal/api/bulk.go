@@ -108,19 +108,14 @@ func mediaFilter(in gen.MediaFilter) store.MediaFilter {
 }
 
 func recheckResult(r job.RecheckResult) gen.RecheckResult {
-	out := gen.RecheckResult{
+	return gen.RecheckResult{
 		ByPlanKind:   planKindBreakdown(r.ByPlanKind),
 		Count:        r.Count,
 		DryRun:       r.DryRun,
 		Examined:     r.Examined,
+		MediaFileIds: nonNilInt64s(r.MediaFileIDs),
 		QueuedJobIds: nonNilInt64s(r.QueuedJobIDs),
 	}
-
-	if len(r.MediaFileIDs) > 0 {
-		out.MediaFileIds = &r.MediaFileIDs
-	}
-
-	return out
 }
 
 // PreviewSpaceSweep is the dry run of plan.md 11. It queues nothing.

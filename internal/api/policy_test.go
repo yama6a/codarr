@@ -104,8 +104,7 @@ func TestGetVersion_CarriesThePolicyHash(t *testing.T) {
 
 	require.Equal(t, "test", got.Version)
 	require.Equal(t, "abc123", got.Commit)
-	require.NotNil(t, got.PolicyHash)
-	require.Equal(t, decide.PolicyHash(), *got.PolicyHash)
+	require.Equal(t, decide.PolicyHash(), got.PolicyHash)
 }
 
 // The spec the TypeScript client is generated from is served by the same binary

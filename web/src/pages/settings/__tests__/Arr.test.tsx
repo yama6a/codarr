@@ -24,6 +24,7 @@ function root(id: number, arrInstanceId: number): Root {
     imported: true,
     enabled: true,
     arr_instance_id: arrInstanceId,
+    arr_instance_name: null,
     created_at: '2026-07-01T10:00:00.000000000Z',
   };
 }

@@ -170,7 +170,7 @@ func (s *Server) ListArrRootFolders(
 	for _, f := range folders {
 		out = append(out, gen.ArrRootFolder{
 			Accessible:      f.Accessible,
-			AlreadyImported: new(existing[pathmap.Normalise(f.Imported.Path)]),
+			AlreadyImported: existing[pathmap.Normalise(f.Imported.Path)],
 			FreeSpace:       f.FreeSpace,
 			Id:              f.ID,
 			LocalPath:       f.Imported.Path,
@@ -253,7 +253,7 @@ func (s *Server) importRoot(
 	}
 
 	result.Imported++
-	result.Roots = append(result.Roots, root(created, instances[instanceID], nil))
+	result.Roots = append(result.Roots, root(created, instances[instanceID]))
 
 	return &created, nil
 }

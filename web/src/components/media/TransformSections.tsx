@@ -11,7 +11,7 @@ import {
 } from '../../lib/format';
 import type { AudioState, SubtitleState, TransformRecord, VideoState } from '../../api/types';
 
-function VideoCell({ state }: { state?: VideoState }) {
+function VideoCell({ state }: { state?: VideoState | null }) {
   if (!state) {
     return <span className="text-slate-500">not present</span>;
   }
@@ -34,7 +34,7 @@ function VideoCell({ state }: { state?: VideoState }) {
   );
 }
 
-function AudioCell({ state }: { state?: AudioState }) {
+function AudioCell({ state }: { state?: AudioState | null }) {
   if (!state) {
     return <span className="text-slate-500">dropped</span>;
   }
@@ -52,7 +52,7 @@ function AudioCell({ state }: { state?: AudioState }) {
   );
 }
 
-function SubtitleCell({ state }: { state?: SubtitleState }) {
+function SubtitleCell({ state }: { state?: SubtitleState | null }) {
   if (!state) {
     return <span className="text-slate-500">dropped</span>;
   }

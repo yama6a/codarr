@@ -220,7 +220,7 @@ func (s *Server) PollPlexAuth(
 	if !pin.Authorized() {
 		return gen.PollPlexAuth200JSONResponse{
 			Authorized:  false,
-			Message:     new("waiting for the PIN to be claimed at plex.tv"),
+			Message:     "waiting for the PIN to be claimed at plex.tv",
 			TokenStored: false,
 		}, nil
 	}
@@ -232,7 +232,7 @@ func (s *Server) PollPlexAuth(
 
 	return gen.PollPlexAuth200JSONResponse{
 		Authorized:  true,
-		Message:     new("token stored"),
+		Message:     "token stored",
 		TokenStored: true,
 	}, nil
 }

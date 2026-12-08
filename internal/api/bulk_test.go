@@ -39,8 +39,7 @@ func TestRecheckAllMedia_DryRunReportsTheBreakdownAndQueuesNothing(t *testing.T)
 	require.Equal(t, 9, got.Count)
 	require.Equal(t, gen.PlanKindBreakdown{Audio: 3, Video: 2, Remux: 4, Skip: 0}, got.ByPlanKind)
 	require.Empty(t, got.QueuedJobIds)
-	require.NotNil(t, got.MediaFileIds)
-	require.Equal(t, []int64{1, 2, 3}, *got.MediaFileIds)
+	require.Equal(t, []int64{1, 2, 3}, got.MediaFileIds)
 }
 
 func TestRecheckAllMedia_ConfirmQueues(t *testing.T) {

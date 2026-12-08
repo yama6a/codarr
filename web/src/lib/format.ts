@@ -110,7 +110,7 @@ export function formatBitrate(kbps: number | undefined | null): string {
   return `${kbps} kbps`;
 }
 
-export function formatResolution(width?: number, height?: number): string {
+export function formatResolution(width?: number | null, height?: number | null): string {
   if (!width || !height) {
     return 'unknown';
   }
@@ -134,7 +134,7 @@ const FAILURE_LABELS: Record<string, string> = {
   internal_error: 'Internal error',
 };
 
-export function failureLabel(code: string | undefined): string {
+export function failureLabel(code: string | null | undefined): string {
   if (!code) {
     return 'Failed';
   }

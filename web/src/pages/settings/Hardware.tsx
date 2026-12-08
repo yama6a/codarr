@@ -131,7 +131,7 @@ export default function SettingsHardware() {
                     ) : (
                       <Badge
                         tone={actionable(capability) ? 'danger' : 'neutral'}
-                        title={capability.error}
+                        title={capability.error ?? undefined}
                       >
                         {actionable(capability) ? 'failed' : 'unavailable'}
                       </Badge>

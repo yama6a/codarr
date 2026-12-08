@@ -1142,9 +1142,6 @@ components:
         message:
           type: string
           description: Human-readable detail, specific enough to act on.
-        details:
-          type: object
-          additionalProperties: true
 
     Health:
       type: object
@@ -1167,7 +1164,7 @@ components:
 
     ReadinessCheck:
       type: object
-      required: [name, ok]
+      required: [name, ok, message]
       properties:
         name:
           type: string
@@ -1176,10 +1173,11 @@ components:
           type: boolean
         message:
           type: string
+          nullable: true
 
     Version:
       type: object
-      required: [version, commit, built_at, go_version]
+      required: [version, commit, built_at, go_version, ffmpeg_version, policy_hash]
       properties:
         version:
           type: string
@@ -1192,6 +1190,7 @@ components:
           type: string
         ffmpeg_version:
           type: string
+          nullable: true
         policy_hash:
           type: string
           description: Hash of the compiled-in policy; changing it makes tagged files eligible again.
@@ -1374,12 +1373,25 @@ components:
 
     PathMapping:
       type: object
-      required: [local, remote, sort]
+      required: [id, local, remote, sort]
       properties:
         id:
           type: integer
           format: int64
-          description: Absent when creating.
+        local:
+          type: string
+          description: Codarr's view of the path.
+        remote:
+          type: string
+          description: The other service's view of the same path.
+        sort:
+          type: integer
+          description: Lower is tried first.
+
+    PathMappingInput:
+      type: object
+      required: [local, remote, sort]
+      properties:
         local:
           type: string
           description: Codarr's view of the path.
@@ -1401,9 +1413,12 @@ components:
         - guard_active_streams
         - path_mappings
         - updated_at
+        - last_tested_at
+        - last_test_result
       properties:
         base_url:
           type: string
+          nullable: true
         token:
           type: string
           description: |
@@ -1411,9 +1426,11 @@ components:
             never returned and never logged. On PUT, this exact value leaves the
             stored token untouched; anything else overwrites it.
           example: '********'
+          nullable: true
         client_identifier:
           type: string
           description: Stable X-Plex-Client-Identifier, generated once and persisted.
+          nullable: true
         refresh_after:
           type: boolean
           description: Partial scan of the containing directory after a replacement.
@@ -1431,6 +1448,7 @@ components:
           nullable: true
         last_test_result:
           type: string
+          nullable: true
         path_mappings:
           type: array
           items:
@@ -1466,11 +1484,11 @@ components:
           type: array
           description: Replaces the whole mapping list.
           items:
-            $ref: '#/components/schemas/PathMapping'
+            $ref: '#/components/schemas/PathMappingInput'
 
     TestResult:
       type: object
-      required: [ok, message, tested_at]
+      required: [ok, message, tested_at, server_name, server_version]
       properties:
         ok:
           type: boolean
@@ -1481,8 +1499,10 @@ components:
           format: date-time
         server_name:
           type: string
+          nullable: true
         server_version:
           type: string
+          nullable: true
 
     PlexLibrary:
       type: object
@@ -1512,7 +1532,7 @@ components:
 
     ResolvePathResult:
       type: object
-      required: [local_path, remote_path, matched]
+      required: [local_path, remote_path, matched, mapping_id]
       properties:
         local_path:
           type: string
@@ -1528,7 +1548,7 @@ components:
 
     PlexAuthStart:
       type: object
-      required: [pin_id, code, auth_url, client_identifier]
+      required: [pin_id, code, auth_url, client_identifier, expires_at]
       properties:
         pin_id:
           type: integer
@@ -1547,7 +1567,7 @@ components:
 
     PlexAuthPoll:
       type: object
-      required: [authorized, token_stored]
+      required: [authorized, token_stored, message]
       properties:
         authorized:
           type: boolean
@@ -1574,6 +1594,8 @@ components:
         - path_mappings
         - created_at
         - updated_at
+        - last_tested_at
+        - last_test_result
       properties:
         id:
           type: integer
@@ -1609,6 +1631,7 @@ components:
           nullable: true
         last_test_result:
           type: string
+          nullable: true
         path_mappings:
           type: array
           items:
@@ -1644,7 +1667,7 @@ components:
         path_mappings:
           type: array
           items:
-            $ref: '#/components/schemas/PathMapping'
+            $ref: '#/components/schemas/PathMappingInput'
 
     ArrInstanceUpdate:
       type: object
@@ -1671,11 +1694,11 @@ components:
           type: array
           description: Replaces the whole mapping list.
           items:
-            $ref: '#/components/schemas/PathMapping'
+            $ref: '#/components/schemas/PathMappingInput'
 
     ArrRootFolder:
       type: object
-      required: [id, path, local_path, accessible]
+      required: [id, path, local_path, accessible, free_space, already_imported]
       properties:
         id:
           type: integer
@@ -1769,7 +1792,7 @@ components:
 
     Root:
       type: object
-      required: [id, path, imported, enabled, created_at]
+      required: [id, path, imported, enabled, created_at, arr_instance_id, arr_instance_name]
       properties:
         id:
           type: integer
@@ -1789,8 +1812,6 @@ components:
           description: Created by import-roots rather than by hand.
         enabled:
           type: boolean
-        media_file_count:
-          type: integer
         created_at:
           type: string
           format: date-time
@@ -1831,6 +1852,7 @@ components:
         layout:
           type: string
           example: '5.1'
+          nullable: true
         language:
           type: string
           example: eng
@@ -1861,6 +1883,20 @@ components:
         - ignored
         - codarr_tagged
         - updated_at
+        - root_id
+        - arr_instance_id
+        - arr_instance_name
+        - video_bitrate_kbps
+        - codarr_processed_at
+        - analyzed_at
+        - container
+        - video_codec
+        - video_profile
+        - video_level
+        - width
+        - height
+        - video_bitrate_source
+        - plan_kind
       properties:
         id:
           type: integer
@@ -1885,21 +1921,29 @@ components:
           format: int64
         container:
           type: string
+          nullable: true
         video_codec:
           type: string
+          nullable: true
         video_profile:
           type: string
+          nullable: true
         video_level:
           type: string
+          nullable: true
         width:
           type: integer
+          nullable: true
         height:
           type: integer
+          nullable: true
         video_bitrate_kbps:
           type: integer
           nullable: true
         video_bitrate_source:
-          $ref: '#/components/schemas/BitrateSource'
+          allOf:
+            - $ref: '#/components/schemas/BitrateSource'
+          nullable: true
         is_hdr:
           type: boolean
         audio:
@@ -1911,7 +1955,9 @@ components:
           items:
             $ref: '#/components/schemas/SubtitleSummary'
         plan_kind:
-          $ref: '#/components/schemas/PlanKind'
+          allOf:
+            - $ref: '#/components/schemas/PlanKind'
+          nullable: true
         status:
           $ref: '#/components/schemas/MediaStatus'
         provenance:
@@ -1967,6 +2013,36 @@ components:
         - plan_reasons
         - created_at
         - updated_at
+        - root_id
+        - arr_instance_id
+        - arr_instance_name
+        - arr_entity_id
+        - video_bitrate_kbps
+        - probe_json
+        - codarr_job_id
+        - codarr_processed_at
+        - integrity_checked_at
+        - latest_job_id
+        - analyzed_at
+        - media_info
+        - plan
+        - nlink
+        - fingerprint
+        - fingerprint_algo
+        - container
+        - video_codec
+        - video_profile
+        - video_level
+        - width
+        - height
+        - video_bitrate_source
+        - plan_kind
+        - codarr_policy_hash
+        - codarr_output_fingerprint
+        - codarr_output_size
+        - codarr_output_mtime
+        - codarr_output_full_hash
+        - last_error
       properties:
         id:
           type: integer
@@ -1999,28 +2075,39 @@ components:
         nlink:
           type: integer
           description: Greater than one fails preflight; a hardlinked file is never replaced.
+          nullable: true
         fingerprint:
           type: string
+          nullable: true
         fingerprint_algo:
           type: string
           example: xxh3-128
+          nullable: true
         container:
           type: string
+          nullable: true
         video_codec:
           type: string
+          nullable: true
         video_profile:
           type: string
+          nullable: true
         video_level:
           type: string
+          nullable: true
         width:
           type: integer
+          nullable: true
         height:
           type: integer
+          nullable: true
         video_bitrate_kbps:
           type: integer
           nullable: true
         video_bitrate_source:
-          $ref: '#/components/schemas/BitrateSource'
+          allOf:
+            - $ref: '#/components/schemas/BitrateSource'
+          nullable: true
         is_hdr:
           type: boolean
         audio:
@@ -2032,21 +2119,28 @@ components:
           items:
             $ref: '#/components/schemas/SubtitleSummary'
         media_info:
-          $ref: '#/components/schemas/MediaInfo'
+          allOf:
+            - $ref: '#/components/schemas/MediaInfo'
+          nullable: true
         probe_json:
           type: string
           nullable: true
           description: Raw ffprobe output, for the collapsed technical section of the modal.
         plan:
-          $ref: '#/components/schemas/Plan'
+          allOf:
+            - $ref: '#/components/schemas/Plan'
+          nullable: true
         plan_kind:
-          $ref: '#/components/schemas/PlanKind'
+          allOf:
+            - $ref: '#/components/schemas/PlanKind'
+          nullable: true
         plan_reasons:
           type: array
           items:
             type: string
         codarr_policy_hash:
           type: string
+          nullable: true
         codarr_job_id:
           type: integer
           format: int64
@@ -2058,14 +2152,18 @@ components:
         codarr_output_fingerprint:
           type: string
           description: Empty means Codarr has never written this file.
+          nullable: true
         codarr_output_size:
           type: integer
           format: int64
+          nullable: true
         codarr_output_mtime:
           type: integer
           format: int64
+          nullable: true
         codarr_output_full_hash:
           type: string
+          nullable: true
         integrity_checked_at:
           type: string
           format: date-time
@@ -2080,6 +2178,7 @@ components:
           type: boolean
         last_error:
           type: string
+          nullable: true
         latest_job_id:
           type: integer
           format: int64
@@ -2100,15 +2199,18 @@ components:
       description: |
         The parsed summary the detail modal renders. Deliberately not a full
         probe dump; `probe_json` carries that.
-      required: [container, audio, subtitles, attachments, chapters]
+      required: [container, audio, subtitles, attachments, chapters, video, duration_seconds]
       properties:
         container:
           type: string
         duration_seconds:
           type: number
           format: double
+          nullable: true
         video:
-          $ref: '#/components/schemas/VideoState'
+          allOf:
+            - $ref: '#/components/schemas/VideoState'
+          nullable: true
         audio:
           type: array
           items:
@@ -2124,7 +2226,7 @@ components:
 
     MediaInfoAudio:
       type: object
-      required: [index, codec, channels, layout, language, default, forced, comment, visual_impaired]
+      required: [index, codec, channels, layout, language, default, forced, comment, visual_impaired, title, bitrate_kbps, profile]
       properties:
         index:
           type: integer
@@ -2133,10 +2235,12 @@ components:
           type: string
         profile:
           type: string
+          nullable: true
         channels:
           type: integer
         layout:
           type: string
+          nullable: true
         language:
           type: string
         title:
@@ -2156,7 +2260,7 @@ components:
 
     MediaInfoSubtitle:
       type: object
-      required: [index, codec, language, default, forced]
+      required: [index, codec, language, default, forced, title]
       properties:
         index:
           type: integer
@@ -2179,7 +2283,7 @@ components:
         Both indices are carried on purpose: ffmpeg's -c:a:N, -b:a:N,
         -disposition:a:N and -bsf:v:N all address the OUTPUT position
         (plan.md 14.2).
-      required: [type, source_index, output_index, decision, reason, default, forced, comment, visual_impaired]
+      required: [type, source_index, output_index, decision, reason, default, forced, comment, visual_impaired, language, title, target_codec, target_bitrate_bps, target_channels]
       properties:
         type:
           $ref: '#/components/schemas/StreamType'
@@ -2193,16 +2297,22 @@ components:
           $ref: '#/components/schemas/Decision'
         reason:
           type: string
+          nullable: true
         language:
           type: string
+          nullable: true
         title:
           type: string
+          nullable: true
         target_codec:
           type: string
+          nullable: true
         target_bitrate_bps:
           type: integer
+          nullable: true
         target_channels:
           type: integer
+          nullable: true
         default:
           type: boolean
         forced:
@@ -2217,7 +2327,7 @@ components:
       description: |
         Derived purely from an ffprobe result plus the hard-coded policy, so it
         is deterministic (plan.md section 7).
-      required: [kind, source_container, output_container, streams, level_rewrite, deinterlace, hdr, dolby_vision, reasons, policy_hash]
+      required: [kind, source_container, output_container, streams, level_rewrite, deinterlace, hdr, dolby_vision, reasons, policy_hash, dolby_vision_profile, target_video_bitrate_bps]
       properties:
         kind:
           $ref: '#/components/schemas/PlanKind'
@@ -2242,11 +2352,13 @@ components:
           type: boolean
         dolby_vision_profile:
           type: integer
+          nullable: true
         target_video_bitrate_bps:
           type: integer
           description: |
             Zero until the sample probe has run, which is the first phase of a
             full job rather than something that happens at enqueue.
+          nullable: true
         reasons:
           type: array
           items:
@@ -2296,15 +2408,16 @@ components:
 
     VideoState:
       type: object
-      x-omitempty: false
       required: [codec, profile, level, width, height, fps, bitrate_kbps, pix_fmt, hdr, scan]
       properties:
         codec:
           type: string
         profile:
           type: string
+          nullable: true
         level:
           type: string
+          nullable: true
         width:
           type: integer
         height:
@@ -2320,6 +2433,7 @@ components:
             run; the UI shows "calculating" (plan.md 17.2).
         pix_fmt:
           type: string
+          nullable: true
         hdr:
           type: boolean
         scan:
@@ -2327,37 +2441,42 @@ components:
 
     VideoTransform:
       type: object
-      required: [action, reason]
+      required: [action, reason, before, after]
       properties:
         action:
           $ref: '#/components/schemas/Decision'
         reason:
           type: string
+          nullable: true
         before:
-          $ref: '#/components/schemas/VideoState'
+          allOf:
+            - $ref: '#/components/schemas/VideoState'
+          nullable: true
         after:
-          $ref: '#/components/schemas/VideoState'
-
+          allOf:
+            - $ref: '#/components/schemas/VideoState'
+          nullable: true
     AudioState:
       type: object
-      x-omitempty: false
-      required: [codec, channels, layout, bitrate_kbps]
+      required: [codec, channels, layout, bitrate_kbps, profile]
       properties:
         codec:
           type: string
         profile:
           type: string
+          nullable: true
         channels:
           type: integer
         layout:
           type: string
+          nullable: true
         bitrate_kbps:
           type: integer
           nullable: true
 
     AudioTransform:
       type: object
-      required: [source_index, output_index, language, title, action]
+      required: [source_index, output_index, language, title, action, before, after, reason]
       properties:
         source_index:
           type: integer
@@ -2374,14 +2493,17 @@ components:
           $ref: '#/components/schemas/Decision'
         reason:
           type: string
+          nullable: true
         before:
-          $ref: '#/components/schemas/AudioState'
+          allOf:
+            - $ref: '#/components/schemas/AudioState'
+          nullable: true
         after:
-          $ref: '#/components/schemas/AudioState'
-
+          allOf:
+            - $ref: '#/components/schemas/AudioState'
+          nullable: true
     SubtitleState:
       type: object
-      x-omitempty: false
       required: [codec, forced]
       properties:
         codec:
@@ -2391,7 +2513,7 @@ components:
 
     SubtitleTransform:
       type: object
-      required: [source_index, output_index, language, action]
+      required: [source_index, output_index, language, action, before, after, reason]
       properties:
         source_index:
           type: integer
@@ -2405,14 +2527,17 @@ components:
           $ref: '#/components/schemas/Decision'
         reason:
           type: string
+          nullable: true
         before:
-          $ref: '#/components/schemas/SubtitleState'
+          allOf:
+            - $ref: '#/components/schemas/SubtitleState'
+          nullable: true
         after:
-          $ref: '#/components/schemas/SubtitleState'
-
+          allOf:
+            - $ref: '#/components/schemas/SubtitleState'
+          nullable: true
     OutputIdentity:
       type: object
-      x-omitempty: false
       description: |
         Written at promotion, after the mtime restore. The immutable record of
         what Codarr actually produced; the media row's copy is the mutable
@@ -2447,7 +2572,7 @@ components:
         what an ffprobe of the real output measured. One schema serves both,
         which is what lets the UI render queued and completed items with the same
         component. Never deleted.
-      required: [container, video, audio, subtitles, attachments, chapters, size, duration_seconds]
+      required: [container, video, audio, subtitles, attachments, chapters, size, duration_seconds, output_identity]
       properties:
         container:
           $ref: '#/components/schemas/BeforeAfterString'
@@ -2470,8 +2595,9 @@ components:
         duration_seconds:
           $ref: '#/components/schemas/DurationTransform'
         output_identity:
-          $ref: '#/components/schemas/OutputIdentity'
-
+          allOf:
+            - $ref: '#/components/schemas/OutputIdentity'
+          nullable: true
     JobSummary:
       type: object
       required:
@@ -2486,6 +2612,21 @@ components:
         - attempt
         - fell_back
         - queued_at
+        - started_at
+        - finished_at
+        - progress_speed
+        - progress_fps
+        - estimated_seconds
+        - actual_seconds
+        - encoder_used
+        - decode_path
+        - fallback_reason
+        - source_size
+        - output_size
+        - blocked_by
+        - failure_code
+        - failure_message
+        - progress_pct
       properties:
         id:
           type: integer
@@ -2512,41 +2653,57 @@ components:
         progress_pct:
           type: number
           format: double
+          nullable: true
         progress_speed:
           type: number
           format: double
           description: ffmpeg's speed multiplier relative to realtime.
+          nullable: true
         progress_fps:
           type: number
           format: double
           description: Frames per second ffmpeg is currently writing (plan.md 18.1).
+          nullable: true
         estimated_seconds:
           type: integer
+          nullable: true
         actual_seconds:
           type: integer
+          nullable: true
         encoder_used:
-          $ref: '#/components/schemas/Encoder'
+          allOf:
+            - $ref: '#/components/schemas/Encoder'
+          nullable: true
         decode_path:
-          $ref: '#/components/schemas/DecodePath'
+          allOf:
+            - $ref: '#/components/schemas/DecodePath'
+          nullable: true
         fell_back:
           type: boolean
           description: A software-encoder fallback turns a 20-minute job into a 4-hour one; the UI shouts about it.
         fallback_reason:
           type: string
+          nullable: true
         source_size:
           type: integer
           format: int64
+          nullable: true
         output_size:
           type: integer
           format: int64
+          nullable: true
         blocked_by:
           type: string
           description: What is holding the job in awaiting_stream_end.
+          nullable: true
         failure_code:
-          $ref: '#/components/schemas/FailureCode'
+          allOf:
+            - $ref: '#/components/schemas/FailureCode'
+          nullable: true
         failure_message:
           type: string
           description: Always populated on failure, and specific enough to act on.
+          nullable: true
         queued_at:
           type: string
           format: date-time
@@ -2575,6 +2732,29 @@ components:
         - used_temp_dir
         - transform
         - queued_at
+        - arr_instance_id
+        - arr_instance_name
+        - probe_result
+        - started_at
+        - finished_at
+        - staging_path
+        - progress_speed
+        - progress_fps
+        - estimated_seconds
+        - actual_seconds
+        - encoder_used
+        - decode_path
+        - fallback_reason
+        - source_size
+        - output_size
+        - output_fingerprint
+        - output_full_hash
+        - blocked_by
+        - failure_code
+        - failure_message
+        - stderr_tail
+        - progress_pct
+        - ffmpeg_argv
       properties:
         id:
           type: integer
@@ -2607,6 +2787,7 @@ components:
           $ref: '#/components/schemas/TransformRecord'
         staging_path:
           type: string
+          nullable: true
         used_temp_dir:
           type: boolean
         ffmpeg_argv:
@@ -2620,44 +2801,63 @@ components:
         progress_pct:
           type: number
           format: double
+          nullable: true
         progress_speed:
           type: number
           format: double
+          nullable: true
         progress_fps:
           type: number
           format: double
           description: Frames per second ffmpeg is currently writing (plan.md 18.1).
+          nullable: true
         estimated_seconds:
           type: integer
+          nullable: true
         actual_seconds:
           type: integer
+          nullable: true
         encoder_used:
-          $ref: '#/components/schemas/Encoder'
+          allOf:
+            - $ref: '#/components/schemas/Encoder'
+          nullable: true
         decode_path:
-          $ref: '#/components/schemas/DecodePath'
+          allOf:
+            - $ref: '#/components/schemas/DecodePath'
+          nullable: true
         fell_back:
           type: boolean
         fallback_reason:
           type: string
+          nullable: true
         source_size:
           type: integer
           format: int64
+          nullable: true
         output_size:
           type: integer
           format: int64
+          nullable: true
         output_fingerprint:
           type: string
+          nullable: true
         output_full_hash:
           type: string
+          nullable: true
         blocked_by:
           type: string
+          nullable: true
         failure_code:
-          $ref: '#/components/schemas/FailureCode'
+          allOf:
+            - $ref: '#/components/schemas/FailureCode'
+          nullable: true
         failure_message:
           type: string
+          nullable: true
         stderr_tail:
           type: string
           description: Included on ffmpeg_failed.
+          nullable: true
         queued_at:
           type: string
           format: date-time
@@ -2673,7 +2873,7 @@ components:
     Completion:
       type: object
       description: A done job, or a skipped file with no job behind it.
-      required: [media_file_id, media_path, media_filename, kind, skipped, fell_back, at]
+      required: [media_file_id, media_path, media_filename, kind, skipped, fell_back, at, job_id, source_size, output_size, actual_seconds]
       properties:
         job_id:
           type: integer
@@ -2742,7 +2942,7 @@ components:
 
     EnqueueResult:
       type: object
-      required: [media_file_id, enqueued, reason]
+      required: [media_file_id, enqueued, reason, job_id, plan_kind]
       properties:
         media_file_id:
           type: integer
@@ -2755,7 +2955,9 @@ components:
           nullable: true
           description: The existing job when the enqueue was a no-op.
         plan_kind:
-          $ref: '#/components/schemas/PlanKind'
+          allOf:
+            - $ref: '#/components/schemas/PlanKind'
+          nullable: true
         reason:
           type: string
 
@@ -2826,7 +3028,7 @@ components:
 
     RecheckResult:
       type: object
-      required: [dry_run, examined, count, by_plan_kind, queued_job_ids]
+      required: [dry_run, examined, count, by_plan_kind, queued_job_ids, media_file_ids]
       properties:
         dry_run:
           type: boolean
@@ -2865,7 +3067,7 @@ components:
 
     IntegrityResult:
       type: object
-      required: [media_file_id, path, ok, provenance, full_hash_checked, checked_at]
+      required: [media_file_id, path, ok, provenance, full_hash_checked, checked_at, recorded_fingerprint, current_fingerprint, recorded_full_hash, current_full_hash, recorded_size_bytes, current_size_bytes, message]
       properties:
         media_file_id:
           type: integer
@@ -2881,21 +3083,27 @@ components:
           $ref: '#/components/schemas/Provenance'
         recorded_fingerprint:
           type: string
+          nullable: true
         current_fingerprint:
           type: string
+          nullable: true
         recorded_full_hash:
           type: string
+          nullable: true
         current_full_hash:
           type: string
+          nullable: true
         full_hash_checked:
           type: boolean
           description: Only true when a whole-file hash was recorded at promotion.
         recorded_size_bytes:
           type: integer
           format: int64
+          nullable: true
         current_size_bytes:
           type: integer
           format: int64
+          nullable: true
         message:
           type: string
         checked_at:
@@ -2917,7 +3125,7 @@ components:
 
     SpaceSweepCandidate:
       type: object
-      required: [media_file_id, path, filename, current_bytes, projected_bytes, projected_saving_bytes, projected_saving_pct]
+      required: [media_file_id, path, filename, current_bytes, projected_bytes, projected_saving_bytes, projected_saving_pct, video_codec, current_video_bitrate_kbps, target_video_bitrate_kbps]
       properties:
         media_file_id:
           type: integer
@@ -2928,10 +3136,13 @@ components:
           type: string
         video_codec:
           type: string
+          nullable: true
         current_video_bitrate_kbps:
           type: integer
+          nullable: true
         target_video_bitrate_kbps:
           type: integer
+          nullable: true
         current_bytes:
           type: integer
           format: int64
@@ -3021,7 +3232,7 @@ components:
 
     AwaitingStreamEnd:
       type: object
-      required: [job_id, media_file_id, path, filename, waiting_since, waiting_seconds]
+      required: [job_id, media_file_id, path, filename, waiting_since, waiting_seconds, session_user]
       properties:
         job_id:
           type: integer
@@ -3035,10 +3246,7 @@ components:
           type: string
         session_user:
           type: string
-        session_player:
-          type: string
-        session_key:
-          type: string
+          nullable: true
         waiting_since:
           type: string
           format: date-time
@@ -3047,7 +3255,7 @@ components:
 
     QueueState:
       type: object
-      required: [paused, depth, queued, awaiting_stream_end]
+      required: [paused, depth, queued, awaiting_stream_end, running]
       properties:
         paused:
           type: boolean
@@ -3055,7 +3263,9 @@ components:
           type: integer
           description: Jobs in queued.
         running:
-          $ref: '#/components/schemas/JobSummary'
+          allOf:
+            - $ref: '#/components/schemas/JobSummary'
+          nullable: true
         queued:
           type: array
           description: In execution order.
@@ -3068,7 +3278,7 @@ components:
 
     HWCapability:
       type: object
-      required: [backend, codec, profile, direction, works, probed_at]
+      required: [backend, codec, profile, direction, works, probed_at, error, ffmpeg_version]
       properties:
         backend:
           type: string
@@ -3086,22 +3296,28 @@ components:
           type: boolean
         error:
           type: string
+          nullable: true
         ffmpeg_version:
           type: string
+          nullable: true
         probed_at:
           type: string
           format: date-time
 
     Hardware:
       type: object
-      required: [qsv_device, capabilities, hardware_decode_codecs]
+      required: [qsv_device, capabilities, hardware_decode_codecs, probed_at, ffmpeg_version, selected_encoder, remediation]
       properties:
         qsv_device:
           type: string
+          nullable: true
         ffmpeg_version:
           type: string
+          nullable: true
         selected_encoder:
-          $ref: '#/components/schemas/Encoder'
+          allOf:
+            - $ref: '#/components/schemas/Encoder'
+          nullable: true
         capabilities:
           type: array
           items:
@@ -3114,6 +3330,7 @@ components:
         remediation:
           type: string
           description: What to do when a probe failed; a Main10 failure is almost always the driver stack.
+          nullable: true
         probed_at:
           type: string
           format: date-time
@@ -3218,7 +3435,7 @@ components:
 
     WebhookAck:
       type: object
-      required: [received, message]
+      required: [received, message, media_file_id, job_id]
       properties:
         received:
           type: boolean
@@ -3249,6 +3466,7 @@ components:
         - bytes_out
         - bytes_saved
         - encode_seconds
+        - avg_saving_pct
       properties:
         files_total:
           type: integer
@@ -3284,6 +3502,7 @@ components:
         avg_saving_pct:
           type: number
           format: double
+          nullable: true
 
     CompatibilityReasons:
       type: object
@@ -3333,6 +3552,7 @@ components:
         - failures_total
         - stats
         - compatibility
+        - current_job
       properties:
         generated_at:
           type: string
@@ -3340,7 +3560,9 @@ components:
         queue_paused:
           type: boolean
         current_job:
-          $ref: '#/components/schemas/JobSummary'
+          allOf:
+            - $ref: '#/components/schemas/JobSummary'
+          nullable: true
         queue_depth:
           type: integer
         queue:
@@ -3373,7 +3595,7 @@ components:
 
     Event:
       type: object
-      required: [id, level, category, message, created_at]
+      required: [id, level, category, message, created_at, media_file_id, job_id]
       properties:
         id:
           type: integer
@@ -3487,7 +3709,7 @@ components:
 
     PolicyEncodeTarget:
       type: object
-      required: [source, codec, profile, bit_depth]
+      required: [source, codec, profile, bit_depth, mp4_tag]
       properties:
         source:
           type: string
@@ -3537,7 +3759,7 @@ components:
 
     PolicyAudioEncodeTarget:
       type: object
-      required: [min_channels, max_channels, codec, bitrate_kbps]
+      required: [min_channels, max_channels, codec, bitrate_kbps, downmix_channels]
       properties:
         min_channels:
           type: integer
@@ -3551,6 +3773,7 @@ components:
         downmix_channels:
           type: integer
           description: Set for 7 or more channels, which downmix to 5.1.
+          nullable: true
 
     PolicyAudio:
       type: object

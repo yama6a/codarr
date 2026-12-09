@@ -3,6 +3,7 @@
 /.build/canonical-golangci.yaml
 /.build/golangci.yaml
 /.build/govulncheck.sh
+/.build/openapi-required.sh
 /.build/cover-core.out
 /vendor
 /.env

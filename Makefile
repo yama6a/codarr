@@ -4,6 +4,7 @@ BINARY=codarr
 GO_LINT_CONFIG     ?= .build/golangci.yaml
 CANONICAL_LINT_URL := https://raw.githubusercontent.com/yama6a/gha/v2/.golangci.yaml
 GOVULNCHECK_URL    := https://raw.githubusercontent.com/yama6a/gha/v2/scripts/govulncheck.sh
+OPENAPI_REQ_URL    := https://raw.githubusercontent.com/yama6a/gha/v2/scripts/openapi-required.sh
 IMAGE              ?= ghcr.io/yama6a/codarr
 VERSION            ?= dev
 
@@ -13,8 +14,8 @@ CODARR_LISTEN?=:8080
 export CODARR_DB
 export CODARR_LISTEN
 
-.PHONY: lint-config generate fmt fmt-check lint vet test cover vuln tidy tidy-check \
-	generate-check mod image ci
+.PHONY: lint-config generate fmt fmt-check lint vet test cover vuln openapi-required tidy \
+	tidy-check generate-check mod image ci
 
 lint-config:
 	mkdir -p .build
@@ -54,6 +55,11 @@ vuln:
 	curl -fsSL $(GOVULNCHECK_URL) -o .build/govulncheck.sh
 	bash .build/govulncheck.sh
 
+openapi-required:
+	mkdir -p .build
+	curl -fsSL $(OPENAPI_REQ_URL) -o .build/openapi-required.sh
+	bash .build/openapi-required.sh
+
 tidy:
 	go mod tidy
 
@@ -73,7 +79,7 @@ mod:
 image:
 	docker buildx build --platform linux/amd64 --build-arg VERSION=$(VERSION) -f .build/Dockerfile -t $(IMAGE) --load .
 
-ci: tidy-check generate-check fmt-check lint vet test vuln
+ci: tidy-check generate-check fmt-check lint vet test vuln openapi-required
 
 .PHONY: cover-core run build web-deps web web-dev web-ci
 

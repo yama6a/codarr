@@ -136,7 +136,7 @@ func (t *transport) send(ctx context.Context, c call, payload []byte) ([]byte, e
 		body = bytes.NewReader(payload)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, c.method, t.base.JoinPath(c.path).String(), body)
+	req, err := http.NewRequestWithContext(ctx, c.method, t.base.JoinPath(c.path).String(), body) //nolint:gosec // G125: every path is a constant or an integer ID
 	if err != nil {
 		return nil, fmt.Errorf("%s %s: %w", c.method, c.path, err)
 	}

@@ -114,7 +114,7 @@ func decode(req request, body []byte) error {
 }
 
 func (t *transport) send(ctx context.Context, req request) ([]byte, error) {
-	u := t.base.JoinPath(req.path)
+	u := t.base.JoinPath(req.path) //nolint:gosec // G125: keys come from Plex, and JoinPath keeps the URL on its host
 	if len(req.query) > 0 {
 		u.RawQuery = req.query.Encode()
 	}

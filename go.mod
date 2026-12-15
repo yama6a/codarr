@@ -9,8 +9,8 @@ require (
 	github.com/prometheus/client_golang v1.25.0
 	github.com/rubenv/sql-migrate v1.8.1
 	github.com/stretchr/testify v1.12.1
-	github.com/yama6a/gokit/v2 v2.18.0
-	github.com/zeebo/xxh3 v1.2.0
+	github.com/yama6a/gokit/v2 v2.19.0
+	github.com/zeebo/xxh3 v1.2.1
 	go.uber.org/zap v1.28.0
 	golang.org/x/sync v0.25.0
 	modernc.org/sqlite v1.64.0

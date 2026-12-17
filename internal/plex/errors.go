@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+
+	"github.com/yama6a/gokit/v3/fault"
 )
 
 var (
 	// ErrNotConfigured is returned when no base URL or token has been stored yet,
 	// which is the state a fresh install starts in (plan.md 21).
-	ErrNotConfigured = errors.New("plex: not configured")
+	ErrNotConfigured = fault.New(fault.ErrConflict, "plex", "not configured")
 
 	// ErrUnauthorized is what a rejected token looks like. Plex answers 401 with
 	// an HTML body, so it is never distinguishable from the payload alone.
@@ -24,11 +26,11 @@ var (
 
 	// ErrNoSection is returned when no library section's Location contains the
 	// path, so there is nothing to refresh.
-	ErrNoSection = errors.New("plex: no library section contains the path")
+	ErrNoSection = fault.New(fault.ErrNotFound, "plex", "no library section contains the path")
 
 	// ErrNoRatingKey is returned when no item in the owning section has the path
 	// as one of its parts, so there is nothing to analyze.
-	ErrNoRatingKey = errors.New("plex: no library item has that file")
+	ErrNoRatingKey = fault.New(fault.ErrNotFound, "plex", "no library item has that file")
 )
 
 // StatusError is a non-2xx answer, carrying enough of the body to act on

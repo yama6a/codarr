@@ -3,11 +3,13 @@ package api
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"strings"
 
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/store"
+	"github.com/yama6a/gokit/v3/httpserver"
 )
 
 // MaxSelectionSize bounds an explicit id list. Beyond it the UI is expected to
@@ -16,43 +18,47 @@ const MaxSelectionSize = 5000
 
 // ListMedia is the library table of plan.md 18.2: filtered, sorted and
 // paginated server-side.
-func (s *Server) ListMedia(ctx context.Context, req gen.ListMediaRequestObject) (gen.ListMediaResponseObject, error) {
-	limit, offset, pageNo, pageSize := page(req.Params.Page, req.Params.PageSize)
+func (s *Server) ListMedia(w http.ResponseWriter, r *http.Request, params gen.ListMediaParams) {
+	limit, offset, pageNo, pageSize := page(params.Page, params.PageSize)
 
 	filter := store.MediaFilter{
-		Query:          strings.TrimSpace(deref(req.Params.Q)),
-		ArrInstanceID:  req.Params.ArrInstanceId,
+		Query:          strings.TrimSpace(deref(params.Q)),
+		ArrInstanceID:  params.ArrInstanceId,
 		IncludeIgnored: true,
-		Sort:           sortColumn(req.Params.Sort),
-		Descending:     descending(req.Params.Sort),
+		Sort:           sortColumn(params.Sort),
+		Descending:     descending(params.Sort),
 		Limit:          limit,
 		Offset:         offset,
 	}
 
-	if req.Params.Status != nil {
-		filter.Status = []domain.MediaStatus{domain.MediaStatus(*req.Params.Status)}
+	if params.Status != nil {
+		filter.Status = []domain.MediaStatus{domain.MediaStatus(*params.Status)}
 	}
 
-	if req.Params.PlanKind != nil {
-		filter.PlanKind = planKindFilter(*req.Params.PlanKind)
+	if params.PlanKind != nil {
+		filter.PlanKind = planKindFilter(*params.PlanKind)
 	}
 
-	if req.Params.VideoCodec != nil && *req.Params.VideoCodec != "" {
-		filter.VideoCodec = []string{*req.Params.VideoCodec}
+	if params.VideoCodec != nil && *params.VideoCodec != "" {
+		filter.VideoCodec = []string{*params.VideoCodec}
 	}
 
-	if req.Params.Provenance != nil {
-		filter.Provenance = []domain.Provenance{domain.Provenance(*req.Params.Provenance)}
+	if params.Provenance != nil {
+		filter.Provenance = []domain.Provenance{domain.Provenance(*params.Provenance)}
 	}
 
-	rows, total, err := s.store.ListMediaFiles(ctx, filter)
+	rows, total, err := s.store.ListMediaFiles(r.Context(), filter)
 	if err != nil {
-		return gen.ListMediadefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	names, err := s.instanceNames(ctx)
+	names, err := s.instanceNames(r.Context())
 	if err != nil {
-		return gen.ListMediadefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
 	items := make([]gen.MediaListItem, 0, len(rows))
@@ -60,88 +66,94 @@ func (s *Server) ListMedia(ctx context.Context, req gen.ListMediaRequestObject) 
 		items = append(items, mediaListItem(m, instanceName(names, m.ArrInstanceID)))
 	}
 
-	return gen.ListMedia200JSONResponse{Items: items, Page: pageNo, PageSize: pageSize, Total: total}, nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, gen.MediaPage{Items: items, Page: pageNo, PageSize: pageSize, Total: total})
 }
 
 // GetMediaFile is one file with its plan and probe output, which is what the
 // detail modal renders (18.3).
-func (s *Server) GetMediaFile(
-	ctx context.Context, req gen.GetMediaFileRequestObject,
-) (gen.GetMediaFileResponseObject, error) {
-	out, err := s.mediaView(ctx, req.Id)
+func (s *Server) GetMediaFile(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	out, err := s.mediaView(r.Context(), id)
 	if err != nil {
-		return gen.GetMediaFiledefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.GetMediaFile200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 // AnalyzeMediaFile re-probes and re-plans one file against the current policy.
-func (s *Server) AnalyzeMediaFile(
-	ctx context.Context, req gen.AnalyzeMediaFileRequestObject,
-) (gen.AnalyzeMediaFileResponseObject, error) {
-	media, err := s.store.GetMediaFile(ctx, req.Id)
+func (s *Server) AnalyzeMediaFile(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	media, err := s.store.GetMediaFile(r.Context(), id)
 	if err != nil {
-		return gen.AnalyzeMediaFiledefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	if _, err := s.underRoots(ctx, media.Path); err != nil {
-		return gen.AnalyzeMediaFiledefaultJSONResponse(s.fail(err)), nil
+	if _, err := s.underRoots(r.Context(), media.Path); err != nil {
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	if _, err := s.analyzer.Analyze(ctx, media.Path, domain.OriginManual); err != nil {
-		return gen.AnalyzeMediaFiledefaultJSONResponse(s.fail(err)), nil
+	if _, err := s.analyzer.Analyze(r.Context(), media.Path, domain.OriginManual); err != nil {
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	out, err := s.mediaView(ctx, req.Id)
+	out, err := s.mediaView(r.Context(), id)
 	if err != nil {
-		return gen.AnalyzeMediaFiledefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.AnalyzeMediaFile200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 // QueueMediaFile enqueues one file. The queue decides whether there is work to
 // do; a file that plans to skip is a no-op with a reason, not an error.
-func (s *Server) QueueMediaFile(
-	ctx context.Context, req gen.QueueMediaFileRequestObject,
-) (gen.QueueMediaFileResponseObject, error) {
-	res, err := s.queue.Enqueue(ctx, req.Id, domain.OriginManual)
+func (s *Server) QueueMediaFile(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	res, err := s.queue.Enqueue(r.Context(), id, domain.OriginManual)
 	if err != nil {
-		return gen.QueueMediaFiledefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.QueueMediaFile200JSONResponse{
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, gen.EnqueueResult{
 		Enqueued:    res.Enqueued,
 		JobId:       res.JobID,
 		MediaFileId: res.MediaFileID,
 		PlanKind:    planKindPtr(res.Planned, res.PlanKind),
 		Reason:      res.Reason,
-	}, nil
+	})
 }
 
 // IgnoreMediaFile adds the file to the ignore list.
-func (s *Server) IgnoreMediaFile(
-	ctx context.Context, req gen.IgnoreMediaFileRequestObject,
-) (gen.IgnoreMediaFileResponseObject, error) {
-	out, err := s.setIgnored(ctx, req.Id, true)
+func (s *Server) IgnoreMediaFile(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	out, err := s.setIgnored(r.Context(), id, true)
 	if err != nil {
-		return gen.IgnoreMediaFiledefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.IgnoreMediaFile200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 // UnignoreMediaFile removes the file from the ignore list.
-func (s *Server) UnignoreMediaFile(
-	ctx context.Context, req gen.UnignoreMediaFileRequestObject,
-) (gen.UnignoreMediaFileResponseObject, error) {
-	out, err := s.setIgnored(ctx, req.Id, false)
+func (s *Server) UnignoreMediaFile(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	out, err := s.setIgnored(r.Context(), id, false)
 	if err != nil {
-		return gen.UnignoreMediaFiledefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.UnignoreMediaFile200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 func (s *Server) setIgnored(ctx context.Context, id int64, ignored bool) (gen.MediaDetail, error) {

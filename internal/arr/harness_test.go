@@ -13,7 +13,7 @@ import (
 	"github.com/yama6a/codarr/internal/pkg/clock"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/pathmap"
-	"github.com/yama6a/gokit/v2/fakehttp"
+	"github.com/yama6a/gokit/v3/fakehttp"
 	"go.uber.org/zap"
 )
 

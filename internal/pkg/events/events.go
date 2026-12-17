@@ -13,7 +13,7 @@ import (
 
 	"github.com/yama6a/codarr/internal/pkg/clock"
 	"github.com/yama6a/codarr/internal/pkg/domain"
-	"github.com/yama6a/gokit/v2/zapx"
+	"github.com/yama6a/gokit/v3/zapx"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )

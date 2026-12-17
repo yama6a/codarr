@@ -53,17 +53,13 @@ output: internal/api/generated.go
 generate:
   chi-server: true
   models: true
-  strict-server: true      # typed request/response, no manual marshalling
   embedded-spec: true      # serve the spec at /api/openapi.json
 output-options:
   skip-prune: true
 ```
 
-`strict-server` is worth it: handlers become
-`func (s *Server) GetJob(ctx, req GetJobRequestObject) (GetJobResponseObject, error)`
-which is trivially unit-testable without `httptest` in most cases.
-
-Implement the generated `StrictServerInterface` by hand in `internal/api`.
+Implement the generated `ServerInterface` by hand in `internal/api`. Answer through
+`httpserver` of `gokit`: `WriteJSON` for a success, an RFC 9457 problem for an error.
 Regenerating must never overwrite handler logic.
 
 **Generate the frontend client from the same spec.** Use `openapi-typescript`

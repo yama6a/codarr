@@ -197,8 +197,13 @@ empty body selects nothing rather than everything.
 
 ### Errors are one `default` response, not enumerated status codes
 
-`{error, message, details}` on every operation. Enumerating 400/404/409 per
-operation multiplies the generated response types by four for no gain.
+One RFC 9457 problem, `application/problem+json`, on every operation. Enumerating
+400/404/409 per operation multiplies the generated response types by four for no gain.
+
+### A failed Plex or *arr call is 502, written by `internal/api`
+
+A 500 hides its text, and the operator needs to read what Plex or the *arr answered.
+`fault` of `gokit` has no class for a 502, so `writeError` sends that problem itself.
 
 ### The Plex PIN poll never returns the token
 

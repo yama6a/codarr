@@ -3,11 +3,13 @@ package api
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"time"
 
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/store"
+	"github.com/yama6a/gokit/v3/httpserver"
 )
 
 // CompatibilityTTL is how long the breakdown is reused: the per-reason counts read every
@@ -18,15 +20,15 @@ const compatPageSize = 500
 
 // GetDashboard is the one call the UI polls, built from indexed counts and short limited
 // reads so the 10-second interval costs one request rather than six.
-func (s *Server) GetDashboard(
-	ctx context.Context, _ gen.GetDashboardRequestObject,
-) (gen.GetDashboardResponseObject, error) {
-	out, err := s.dashboard(ctx)
+func (s *Server) GetDashboard(w http.ResponseWriter, r *http.Request) {
+	out, err := s.dashboard(r.Context())
 	if err != nil {
-		return gen.GetDashboarddefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.GetDashboard200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 func (s *Server) dashboard(ctx context.Context) (gen.Dashboard, error) {
@@ -208,17 +210,17 @@ func labelFilters() []string {
 }
 
 // ListCompletions is the paged view behind the dashboard's Load more.
-func (s *Server) ListCompletions(
-	ctx context.Context, req gen.ListCompletionsRequestObject,
-) (gen.ListCompletionsResponseObject, error) {
-	limit, offset, pageNo, pageSize := page(req.Params.Page, req.Params.PageSize)
+func (s *Server) ListCompletions(w http.ResponseWriter, r *http.Request, params gen.ListCompletionsParams) {
+	limit, offset, pageNo, pageSize := page(params.Page, params.PageSize)
 
-	items, total, err := s.completions(ctx, limit, offset)
+	items, total, err := s.completions(r.Context(), limit, offset)
 	if err != nil {
-		return gen.ListCompletionsdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.ListCompletions200JSONResponse{Items: items, Page: pageNo, PageSize: pageSize, Total: total}, nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, gen.CompletionPage{Items: items, Page: pageNo, PageSize: pageSize, Total: total})
 }
 
 func (s *Server) completions(ctx context.Context, limit, offset int) ([]gen.Completion, int, error) {

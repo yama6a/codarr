@@ -1,24 +1,27 @@
 import createClient, { type Middleware } from 'openapi-fetch';
 import { toast } from '../components/ui/Toast';
-import type { paths } from './schema';
+import type { components, paths } from './schema';
+
+type Problem = components['schemas']['Problem'];
 
 // The Go binary serves the SPA and the API from one origin, so the base is relative. In dev, Vite
 // proxies /api to the Go server (vite.config.ts).
 const BASE_URL = '/';
 
+// The server sends no detail with a 500, so the title stands in for it.
+function problemText(body: unknown): string | undefined {
+  const problem = body as Partial<Problem> | null | undefined;
+  return problem?.detail ?? problem?.title;
+}
+
 async function describe(response: Response): Promise<string> {
+  const status = `${response.status} ${response.statusText}`.trim();
   try {
-    const body = (await response.clone().json()) as Record<string, unknown>;
-    for (const key of ['message', 'detail', 'error']) {
-      const value = body[key];
-      if (typeof value === 'string' && value !== '') {
-        return value;
-      }
-    }
+    return problemText(await response.clone().json()) ?? status;
   } catch {
-    // Not JSON, or the body was already consumed. Fall through to the status line.
+    // Not JSON, or the body was already consumed.
+    return status;
   }
-  return `${response.status} ${response.statusText}`.trim();
 }
 
 // Failures raise a toast here so callers only handle the success path.
@@ -47,11 +50,7 @@ interface Result<T> {
 export async function unwrap<T>(promise: Promise<Result<T>>): Promise<T> {
   const { data, error } = await promise;
   if (data === undefined) {
-    const message =
-      error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
-        ? error.message
-        : 'Request failed';
-    throw new Error(message);
+    throw new Error(problemText(error) ?? 'Request failed');
   }
   return data;
 }

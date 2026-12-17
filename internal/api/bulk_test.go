@@ -184,9 +184,9 @@ func TestRunSpaceSweep_RejectsConfirmFalse(t *testing.T) {
 			h := newHarness(t)
 			rec := h.do(t, "POST", "/api/space-sweep/run", body)
 
-			err := decodeInto[gen.Error](t, rec, 400)
-			require.Equal(t, "bad_request", err.Error)
-			require.Contains(t, err.Message, "cannot be undone")
+			err := decodeInto[gen.Problem](t, rec, 400)
+			require.Equal(t, new("bad_request"), err.Code)
+			require.Contains(t, *err.Detail, "cannot be undone")
 			require.Empty(t, h.queue.SpaceSweepRunCalls())
 		})
 	}

@@ -14,7 +14,7 @@ import (
 	"github.com/yama6a/codarr/internal/pkg/clock"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/events"
-	"github.com/yama6a/gokit/v2/jobmetrics"
+	"github.com/yama6a/gokit/v3/jobmetrics"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 	"go.uber.org/zap/zaptest/observer"

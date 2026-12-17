@@ -3,28 +3,30 @@ package api
 import (
 	"context"
 	"fmt"
+	"net/http"
 
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/decide"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/store"
+	"github.com/yama6a/gokit/v3/httpserver"
 )
 
 // GetHealth is liveness. It answers as long as the process is serving; anything
 // that needs a dependency belongs in GetReady.
-func (s *Server) GetHealth(_ context.Context, _ gen.GetHealthRequestObject) (gen.GetHealthResponseObject, error) {
-	return gen.GetHealth200JSONResponse{Status: gen.HealthStatusOk}, nil
+func (s *Server) GetHealth(w http.ResponseWriter, r *http.Request) {
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, gen.Health{Status: gen.HealthStatusOk})
 }
 
 // GetReady is readiness. The database is the only hard dependency: Plex and the
 // *arrs are optional and their absence is a configuration state, not an outage.
-func (s *Server) GetReady(ctx context.Context, _ gen.GetReadyRequestObject) (gen.GetReadyResponseObject, error) {
+func (s *Server) GetReady(w http.ResponseWriter, r *http.Request) {
 	check := gen.ReadinessCheck{Name: "database", Ok: true}
 
 	if s.db == nil {
 		check.Ok = false
 		check.Message = new("no database handle wired")
-	} else if err := s.db.PingContext(ctx); err != nil {
+	} else if err := s.db.PingContext(r.Context()); err != nil {
 		check.Ok = false
 		check.Message = new(err.Error())
 	}
@@ -32,33 +34,37 @@ func (s *Server) GetReady(ctx context.Context, _ gen.GetReadyRequestObject) (gen
 	body := gen.Readiness{Checks: []gen.ReadinessCheck{check}, Ready: check.Ok}
 
 	if !body.Ready {
-		return gen.GetReady503JSONResponse(body), nil
+		httpserver.WriteJSON(w, r, s.log, http.StatusServiceUnavailable, body)
+
+		return
 	}
 
-	return gen.GetReady200JSONResponse(body), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, body)
 }
 
 // GetVersion is the build identity, including the policy hash: changing it
 // makes every tagged file eligible again (plan.md 12).
-func (s *Server) GetVersion(_ context.Context, _ gen.GetVersionRequestObject) (gen.GetVersionResponseObject, error) {
-	return gen.GetVersion200JSONResponse{
+func (s *Server) GetVersion(w http.ResponseWriter, r *http.Request) {
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, gen.Version{
 		BuiltAt:       s.build.BuiltAt,
 		Commit:        s.build.Commit,
 		FfmpegVersion: strPtr(s.ffmpeg),
 		GoVersion:     s.build.GoVersion,
 		PolicyHash:    decide.PolicyHash(),
 		Version:       s.build.Version,
-	}, nil
+	})
 }
 
 // GetStats is the library and throughput totals of plan.md 18.1.
-func (s *Server) GetStats(ctx context.Context, _ gen.GetStatsRequestObject) (gen.GetStatsResponseObject, error) {
-	out, err := s.stats(ctx)
+func (s *Server) GetStats(w http.ResponseWriter, r *http.Request) {
+	out, err := s.stats(r.Context())
 	if err != nil {
-		return gen.GetStatsdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.GetStats200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 func (s *Server) stats(ctx context.Context) (gen.Stats, error) {
@@ -108,20 +114,22 @@ func (s *Server) stats(ctx context.Context) (gen.Stats, error) {
 
 // ListEvents is the log view of plan.md 18.5: newest first for the initial page
 // and for history, ascending from since_id for the poll that prepends.
-func (s *Server) ListEvents(ctx context.Context, req gen.ListEventsRequestObject) (gen.ListEventsResponseObject, error) {
+func (s *Server) ListEvents(w http.ResponseWriter, r *http.Request, params gen.ListEventsParams) {
 	limit := DefaultEventLimit
-	if req.Params.Limit != nil && *req.Params.Limit > 0 {
-		limit = min(*req.Params.Limit, MaxEventLimit)
+	if params.Limit != nil && *params.Limit > 0 {
+		limit = min(*params.Limit, MaxEventLimit)
 	}
 
-	filter := storeEventFilter(req.Params, limit)
+	filter := storeEventFilter(params, limit)
 
 	// One row over the limit is what tells has_more from "exactly a full page".
 	filter.Limit = limit + 1
 
-	rows, err := s.store.ListEvents(ctx, filter)
+	rows, err := s.store.ListEvents(r.Context(), filter)
 	if err != nil {
-		return gen.ListEventsdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
 	hasMore := len(rows) > limit
@@ -135,15 +143,15 @@ func (s *Server) ListEvents(ctx context.Context, req gen.ListEventsRequestObject
 	}
 
 	next := int64(0)
-	if req.Params.SinceId != nil {
-		next = *req.Params.SinceId
+	if params.SinceId != nil {
+		next = *params.SinceId
 	}
 
 	for _, it := range items {
 		next = max(next, it.Id)
 	}
 
-	return gen.ListEvents200JSONResponse{HasMore: hasMore, Items: items, NextSinceId: next}, nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, gen.EventPage{HasMore: hasMore, Items: items, NextSinceId: next})
 }
 
 // atLeast expands "minimum level, inclusive" into an explicit list, because levels are
@@ -166,8 +174,8 @@ func atLeast(level gen.EventLevel) []string {
 }
 
 // GetPolicy renders the hard-coded policy for read-only display (plan.md 18.4).
-func (s *Server) GetPolicy(_ context.Context, _ gen.GetPolicyRequestObject) (gen.GetPolicyResponseObject, error) {
-	return gen.GetPolicy200JSONResponse(policy()), nil
+func (s *Server) GetPolicy(w http.ResponseWriter, r *http.Request) {
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, policy())
 }
 
 func storeEventFilter(p gen.ListEventsParams, limit int) store.EventFilter {

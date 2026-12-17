@@ -21,7 +21,7 @@ api/            OpenAPI spec plus generated models and server. Not hand-edited.
 cmd/codarr/     The only binary. Wiring, no business logic.
 data/           embed.go plus migrations/. 001_schema.sql is never edited.
 internal/
-  api/          StrictServerInterface implementation, hand-written
+  api/          ServerInterface implementation, hand-written
   arr/          Radarr and Sonarr clients, one per instance
   decide/       Decision engine and the hard-coded policy
   ffmpeg/       argv builder, runner, progress parser
@@ -86,7 +86,10 @@ Follows `bolan-api`.
 - Constructors take dependencies; packages never instantiate their own.
   Everything is wired in `cmd/codarr/main.go`.
 - Compile-time interface checks: `var _ Prober = &prober{}`.
-- Errors wrapped with `%w`. Sentinel errors per package.
+- Errors wrapped with `%w`. Sentinel errors per package. A sentinel a client can cause is
+  a `fault` error of `gokit`, which picks the HTTP status. `codeOf` in `internal/api`
+  holds the problem codes.
+- Handlers read and write JSON only through `httpserver` of `gokit` and `s.writeError`.
 - Interfaces are small and defined by the consumer. `Prober` has one method.
 - **`store.Store` is the exception, and only at its own boundary.** It publishes
   every query as one wide interface because `plan.md` 2.2 asks for exactly that.

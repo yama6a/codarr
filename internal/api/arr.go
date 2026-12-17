@@ -5,12 +5,14 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"net/http"
 	"strings"
 
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/arr"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/pathmap"
+	"github.com/yama6a/gokit/v3/httpserver"
 )
 
 // webhookIDBytes is all that stands between an unauthenticated POST and Codarr ingesting
@@ -18,152 +20,172 @@ import (
 const webhookIDBytes = 16
 
 // ListArrInstances returns every configured instance, API keys masked (18.4).
-func (s *Server) ListArrInstances(
-	ctx context.Context, _ gen.ListArrInstancesRequestObject,
-) (gen.ListArrInstancesResponseObject, error) {
-	instances, err := s.store.ListArrInstances(ctx)
+func (s *Server) ListArrInstances(w http.ResponseWriter, r *http.Request) {
+	instances, err := s.store.ListArrInstances(r.Context())
 	if err != nil {
-		return gen.ListArrInstancesdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
 	out := make([]gen.ArrInstance, 0, len(instances))
 
 	for _, in := range instances {
-		mappings, err := s.store.ListArrPathMappings(ctx, in.ID)
+		mappings, err := s.store.ListArrPathMappings(r.Context(), in.ID)
 		if err != nil {
-			return gen.ListArrInstancesdefaultJSONResponse(s.fail(err)), nil
+			s.writeError(w, r, err)
+
+			return
 		}
 
 		out = append(out, arrInstance(in, mappings))
 	}
 
-	return gen.ListArrInstances200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 // GetArrInstance returns one instance.
-func (s *Server) GetArrInstance(
-	ctx context.Context, req gen.GetArrInstanceRequestObject,
-) (gen.GetArrInstanceResponseObject, error) {
-	out, err := s.arrView(ctx, req.Id)
+func (s *Server) GetArrInstance(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	out, err := s.arrView(r.Context(), id)
 	if err != nil {
-		return gen.GetArrInstancedefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.GetArrInstance200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 // CreateArrInstance adds an instance. The webhook id is generated here rather
 // than accepted from the request, so it cannot be guessed or chosen.
-func (s *Server) CreateArrInstance(
-	ctx context.Context, req gen.CreateArrInstanceRequestObject,
-) (gen.CreateArrInstanceResponseObject, error) {
-	if req.Body == nil {
-		return gen.CreateArrInstancedefaultJSONResponse(s.fail(badRequest("an instance body is required"))), nil
+func (s *Server) CreateArrInstance(w http.ResponseWriter, r *http.Request) {
+	var body gen.ArrInstanceCreate
+	if !httpserver.ReadJSON(w, r, s.log, &body, httpserver.Lenient) {
+		return
 	}
 
-	instance, mappings, err := newArrInstance(*req.Body)
+	instance, mappings, err := newArrInstance(body)
 	if err != nil {
-		return gen.CreateArrInstancedefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	created, err := s.store.CreateArrInstance(ctx, instance)
+	created, err := s.store.CreateArrInstance(r.Context(), instance)
 	if err != nil {
-		return gen.CreateArrInstancedefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	if err := s.store.ReplaceArrPathMappings(ctx, created.ID, mappings); err != nil {
-		return gen.CreateArrInstancedefaultJSONResponse(s.fail(err)), nil
+	if err := s.store.ReplaceArrPathMappings(r.Context(), created.ID, mappings); err != nil {
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	out, err := s.arrView(ctx, created.ID)
+	out, err := s.arrView(r.Context(), created.ID)
 	if err != nil {
-		return gen.CreateArrInstancedefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.CreateArrInstance201JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusCreated, out)
 }
 
 // UpdateArrInstance replaces an instance and its whole mapping list. The API key
 // is only overwritten when the submitted value is not the mask (18.4).
-func (s *Server) UpdateArrInstance(
-	ctx context.Context, req gen.UpdateArrInstanceRequestObject,
-) (gen.UpdateArrInstanceResponseObject, error) {
-	if req.Body == nil {
-		return gen.UpdateArrInstancedefaultJSONResponse(s.fail(badRequest("an instance body is required"))), nil
+func (s *Server) UpdateArrInstance(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	var body gen.ArrInstanceUpdate
+	if !httpserver.ReadJSON(w, r, s.log, &body, httpserver.Lenient) {
+		return
 	}
 
-	current, err := s.store.GetArrInstance(ctx, req.Id)
+	current, err := s.store.GetArrInstance(r.Context(), id)
 	if err != nil {
-		return gen.UpdateArrInstancedefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	updated, mappings, err := applyArrInstance(current, *req.Body)
+	updated, mappings, err := applyArrInstance(current, body)
 	if err != nil {
-		return gen.UpdateArrInstancedefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	if err := s.store.UpdateArrInstance(ctx, updated); err != nil {
-		return gen.UpdateArrInstancedefaultJSONResponse(s.fail(err)), nil
+	if err := s.store.UpdateArrInstance(r.Context(), updated); err != nil {
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	if err := s.store.ReplaceArrPathMappings(ctx, req.Id, mappings); err != nil {
-		return gen.UpdateArrInstancedefaultJSONResponse(s.fail(err)), nil
+	if err := s.store.ReplaceArrPathMappings(r.Context(), id, mappings); err != nil {
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	out, err := s.arrView(ctx, req.Id)
+	out, err := s.arrView(r.Context(), id)
 	if err != nil {
-		return gen.UpdateArrInstancedefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.UpdateArrInstance200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 // DeleteArrInstance removes an instance. Its roots keep their rows; the files
 // under them are still processed, nothing is notified afterwards.
-func (s *Server) DeleteArrInstance(
-	ctx context.Context, req gen.DeleteArrInstanceRequestObject,
-) (gen.DeleteArrInstanceResponseObject, error) {
-	if err := s.store.DeleteArrInstance(ctx, req.Id); err != nil {
-		return gen.DeleteArrInstancedefaultJSONResponse(s.fail(err)), nil
+func (s *Server) DeleteArrInstance(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	if err := s.store.DeleteArrInstance(r.Context(), id); err != nil {
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.DeleteArrInstance204Response{}, nil
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // TestArrInstance reads the instance's system status, which proves both that it
 // answers and that the API key is accepted.
-func (s *Server) TestArrInstance(
-	ctx context.Context, req gen.TestArrInstanceRequestObject,
-) (gen.TestArrInstanceResponseObject, error) {
-	client, err := s.arrClient(ctx, req.Id)
+func (s *Server) TestArrInstance(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	client, err := s.arrClient(r.Context(), id)
 	if err != nil {
-		return gen.TestArrInstancedefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	res := client.Test(ctx)
+	res := client.Test(r.Context())
 	now := s.clk.Now()
 
-	if err := s.store.SetArrTestResult(ctx, req.Id, now, res.Message); err != nil {
-		return gen.TestArrInstancedefaultJSONResponse(s.fail(err)), nil
+	if err := s.store.SetArrTestResult(r.Context(), id, now, res.Message); err != nil {
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.TestArrInstance200JSONResponse{
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, gen.TestResult{
 		Message:       res.Message,
 		Ok:            res.OK,
 		ServerName:    strPtr(res.AppName),
 		ServerVersion: strPtr(res.Version),
 		TestedAt:      now,
-	}, nil
+	})
 }
 
 // ListArrRootFolders is a live query, mapped into Codarr's view because every live
 // instance reports the literal "/media" (VERIFY.md).
-func (s *Server) ListArrRootFolders(
-	ctx context.Context, req gen.ListArrRootFoldersRequestObject,
-) (gen.ListArrRootFoldersResponseObject, error) {
-	folders, existing, err := s.arrRootFolders(ctx, req.Id)
+func (s *Server) ListArrRootFolders(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	folders, existing, err := s.arrRootFolders(r.Context(), id)
 	if err != nil {
-		return gen.ListArrRootFoldersdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
 	out := make([]gen.ArrRootFolder, 0, len(folders))
@@ -178,41 +200,49 @@ func (s *Server) ListArrRootFolders(
 		})
 	}
 
-	return gen.ListArrRootFolders200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 // ImportArrRoots creates roots from the instance's root folders, skipping and surfacing
 // a path another enabled instance already claims (plan.md 16.2).
-func (s *Server) ImportArrRoots(
-	ctx context.Context, req gen.ImportArrRootsRequestObject,
-) (gen.ImportArrRootsResponseObject, error) {
-	folders, _, err := s.arrRootFolders(ctx, req.Id)
+func (s *Server) ImportArrRoots(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	folders, _, err := s.arrRootFolders(r.Context(), id)
 	if err != nil {
-		return gen.ImportArrRootsdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	roots, err := s.store.ListRoots(ctx)
+	roots, err := s.store.ListRoots(r.Context())
 	if err != nil {
-		return gen.ImportArrRootsdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	instances, err := s.instanceNames(ctx)
+	instances, err := s.instanceNames(r.Context())
 	if err != nil {
-		return gen.ImportArrRootsdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
 	result := gen.ImportRootsResult{Conflicts: []gen.RootConflict{}, Roots: []gen.Root{}}
 
 	for _, f := range folders {
 		if !f.Imported.Mapped {
-			return gen.ImportArrRootsdefaultJSONResponse(s.fail(fmt.Errorf(
+			s.writeError(w, r, fmt.Errorf(
 				"%w: %s reports %s, which no mapping rewrites",
-				arr.ErrNoPathMapping, instances[req.Id], f.Imported.ReportedPath))), nil
+				arr.ErrNoPathMapping, instances[id], f.Imported.ReportedPath))
+
+			return
 		}
 
-		created, err := s.importRoot(ctx, f, req.Id, roots, instances, &result)
+		created, err := s.importRoot(r.Context(), f, id, roots, instances, &result)
 		if err != nil {
-			return gen.ImportArrRootsdefaultJSONResponse(s.fail(err)), nil
+			s.writeError(w, r, err)
+
+			return
 		}
 
 		if created != nil {
@@ -220,7 +250,7 @@ func (s *Server) ImportArrRoots(
 		}
 	}
 
-	return gen.ImportArrRoots200JSONResponse(result), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, result)
 }
 
 // Returns the root it created, if any, so the caller can keep the ownership view

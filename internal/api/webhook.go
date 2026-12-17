@@ -1,14 +1,15 @@
 package api
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/arr"
 	"github.com/yama6a/codarr/internal/ingest"
 	"github.com/yama6a/codarr/internal/pkg/domain"
+	"github.com/yama6a/gokit/v3/httpserver"
 )
 
 // ReceiveArrWebhook is the receiver for one instance's Connect webhook.
@@ -16,41 +17,48 @@ import (
 // A Test event must return 200 with a body, because that is the only thing the
 // operator sees when they paste the URL and press Test; it succeeds even for an
 // instance not yet enabled in Codarr.
-func (s *Server) ReceiveArrWebhook(
-	ctx context.Context, req gen.ReceiveArrWebhookRequestObject,
-) (gen.ReceiveArrWebhookResponseObject, error) {
-	if req.Body == nil {
-		return gen.ReceiveArrWebhookdefaultJSONResponse(s.fail(badRequest("an event body is required"))), nil
-	}
-
-	instance, err := s.store.GetArrInstanceByWebhookID(ctx, req.WebhookId)
+func (s *Server) ReceiveArrWebhook(w http.ResponseWriter, r *http.Request, webhookID string) {
+	body, err := httpserver.ReadBody(r)
 	if err != nil {
-		return gen.ReceiveArrWebhookdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	ev, err := parseWebhook(instance.Flavour, *req.Body)
+	if !json.Valid(body) {
+		s.writeError(w, r, badRequest("the event body must be JSON"))
+
+		return
+	}
+
+	instance, err := s.store.GetArrInstanceByWebhookID(r.Context(), webhookID)
 	if err != nil {
-		return gen.ReceiveArrWebhookdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	ack, err := s.webhooks.Handle(ctx, req.WebhookId, ev)
+	ev, err := parseWebhook(instance.Flavour, body)
 	if err != nil {
-		return gen.ReceiveArrWebhookdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.ReceiveArrWebhook200JSONResponse(webhookAck(ack)), nil
+	ack, err := s.webhooks.Handle(r.Context(), webhookID, ev)
+	if err != nil {
+		s.writeError(w, r, err)
+
+		return
+	}
+
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, webhookAck(ack))
 }
 
 // internal/arr owns the Radarr and Sonarr differences, including the Rename shape that
-// plan.md 13.1 gets wrong. The already-decoded body is re-marshalled, which is lossless
-// because the generated type keeps unknown fields in AdditionalProperties.
-func parseWebhook(flavour domain.Flavour, payload gen.ArrWebhookPayload) (ingest.Event, error) {
-	raw, err := json.Marshal(payload)
-	if err != nil {
-		return ingest.Event{}, fmt.Errorf("%w: %w", arr.ErrBadPayload, err)
-	}
-
-	parsed, err := arr.ParseWebhook(flavour, raw)
+// plan.md 13.1 gets wrong.
+func parseWebhook(flavour domain.Flavour, body []byte) (ingest.Event, error) {
+	parsed, err := arr.ParseWebhook(flavour, body)
 	if err != nil {
 		return ingest.Event{}, fmt.Errorf("parse %s webhook: %w", flavour, err)
 	}
@@ -59,7 +67,7 @@ func parseWebhook(flavour domain.Flavour, payload gen.ArrWebhookPayload) (ingest
 		Type:       ingest.EventType(parsed.Type),
 		EntityID:   entityID(parsed),
 		Title:      parsed.Title,
-		FolderPath: folderPath(payload),
+		FolderPath: parsed.FolderPath,
 		IsUpgrade:  parsed.IsUpgrade,
 	}
 
@@ -87,20 +95,6 @@ func entityID(e arr.Event) *int64 {
 	default:
 		return nil
 	}
-}
-
-// Read off the payload, not the parsed event: arr.Event carries the folder only as a
-// path fallback, and a Rename with no per-file paths needs the folder itself.
-func folderPath(p gen.ArrWebhookPayload) string {
-	if p.Movie != nil && p.Movie.FolderPath != nil {
-		return *p.Movie.FolderPath
-	}
-
-	if p.Series != nil && p.Series.Path != nil {
-		return *p.Series.Path
-	}
-
-	return ""
 }
 
 func webhookAck(a ingest.Ack) gen.WebhookAck {

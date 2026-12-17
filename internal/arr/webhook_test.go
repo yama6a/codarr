@@ -28,6 +28,7 @@ func TestParseWebhook_ReadsARadarrDownload(t *testing.T) {
 		Title:        "Arrival",
 		IsUpgrade:    false,
 		Item:         arr.ItemRef{MovieID: 412},
+		FolderPath:   "/media/movies/Arrival (2016)",
 		Files: []arr.EventFile{{
 			ID:           901,
 			RelativePath: "Arrival (2016) Bluray-1080p.mkv",
@@ -53,6 +54,7 @@ func TestParseWebhook_ReadsASonarrDownload(t *testing.T) {
 		InstanceName: "Sonarr-Yama",
 		Title:        "Severance",
 		Item:         arr.ItemRef{SeriesID: 77, EpisodeIDs: []int64{5501}},
+		FolderPath:   "/media/Severance",
 		Files: []arr.EventFile{{
 			ID:           9001,
 			RelativePath: "Season 01/Severance - S01E01 - Good News About Hell WEBDL-1080p.mkv",

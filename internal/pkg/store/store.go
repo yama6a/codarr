@@ -10,11 +10,12 @@ import (
 	"time"
 
 	"github.com/yama6a/codarr/internal/pkg/domain"
+	"github.com/yama6a/gokit/v3/fault"
 	"go.uber.org/zap"
 )
 
 // ErrNotFound is returned when a row a caller named does not exist.
-var ErrNotFound = errors.New("store: not found")
+var ErrNotFound = fault.New(fault.ErrNotFound, "store", "not found")
 
 // ErrInvalidFailure is returned when a job is failed without both halves of plan.md 19.1,
 // which the store refuses to write because it would be a bug.

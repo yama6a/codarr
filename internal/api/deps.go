@@ -1,4 +1,4 @@
-// Package api implements the generated StrictServerInterface by hand.
+// Package api implements the generated ServerInterface by hand.
 //
 // Handlers validate, map and delegate; everything that decides anything lives in the
 // package being called. Nothing generated lives here, so regenerating api/ is safe.

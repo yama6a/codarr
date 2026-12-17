@@ -1,13 +1,14 @@
 package api
 
 import (
-	"context"
+	"net/http"
 	"strings"
 
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/job"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/store"
+	"github.com/yama6a/gokit/v3/httpserver"
 )
 
 // Every bulk operation is dry-run first (plan.md 19): promotion is irreversible (15.5),
@@ -15,41 +16,45 @@ import (
 
 // RecheckAllMedia re-probes every done file and re-plans it against the current
 // policy. confirm false examines everything and queues nothing.
-func (s *Server) RecheckAllMedia(
-	ctx context.Context, req gen.RecheckAllMediaRequestObject,
-) (gen.RecheckAllMediaResponseObject, error) {
-	confirm := req.Body != nil && req.Body.Confirm
-
-	res, err := s.queue.RecheckAll(ctx, confirm)
-	if err != nil {
-		return gen.RecheckAllMediadefaultJSONResponse(s.fail(err)), nil
+func (s *Server) RecheckAllMedia(w http.ResponseWriter, r *http.Request) {
+	var body gen.RecheckAllRequest
+	if !httpserver.ReadJSON(w, r, s.log, &body, httpserver.Lenient) {
+		return
 	}
 
-	return gen.RecheckAllMedia200JSONResponse(recheckResult(res)), nil
+	res, err := s.queue.RecheckAll(r.Context(), body.Confirm)
+	if err != nil {
+		s.writeError(w, r, err)
+
+		return
+	}
+
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, recheckResult(res))
 }
 
 // RecheckSelectedMedia restricts the operation to a selection or filter; an empty body
 // selects nothing, so a mis-sent request cannot queue the library.
-func (s *Server) RecheckSelectedMedia(
-	ctx context.Context, req gen.RecheckSelectedMediaRequestObject,
-) (gen.RecheckSelectedMediaResponseObject, error) {
-	if req.Body == nil {
-		return gen.RecheckSelectedMedia200JSONResponse(recheckResult(job.RecheckResult{
-			DryRun: true, Irreversible: true,
-		})), nil
+func (s *Server) RecheckSelectedMedia(w http.ResponseWriter, r *http.Request) {
+	var body gen.RecheckSelectedRequest
+	if !httpserver.ReadJSON(w, r, s.log, &body, httpserver.Lenient) {
+		return
 	}
 
-	request, err := recheckRequest(*req.Body)
+	request, err := recheckRequest(body)
 	if err != nil {
-		return gen.RecheckSelectedMediadefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	res, err := s.queue.Recheck(ctx, request)
+	res, err := s.queue.Recheck(r.Context(), request)
 	if err != nil {
-		return gen.RecheckSelectedMediadefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.RecheckSelectedMedia200JSONResponse(recheckResult(res)), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, recheckResult(res))
 }
 
 // ids and filter are mutually exclusive: accepting both leaves it ambiguous whether the
@@ -119,49 +124,57 @@ func recheckResult(r job.RecheckResult) gen.RecheckResult {
 }
 
 // PreviewSpaceSweep is the dry run of plan.md 11. It queues nothing.
-func (s *Server) PreviewSpaceSweep(
-	ctx context.Context, _ gen.PreviewSpaceSweepRequestObject,
-) (gen.PreviewSpaceSweepResponseObject, error) {
-	res, err := s.queue.SpaceSweepPreview(ctx)
+func (s *Server) PreviewSpaceSweep(w http.ResponseWriter, r *http.Request) {
+	res, err := s.queue.SpaceSweepPreview(r.Context())
 	if err != nil {
-		return gen.PreviewSpaceSweepdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.PreviewSpaceSweep200JSONResponse(sweepPreview(res)), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, sweepPreview(res))
 }
 
 // RunSpaceSweep queues the sweep. confirm must be true; false is rejected with
 // 400, because every file the sweep touches is replaced and there is no undo.
-func (s *Server) RunSpaceSweep(
-	ctx context.Context, req gen.RunSpaceSweepRequestObject,
-) (gen.RunSpaceSweepResponseObject, error) {
-	if req.Body == nil || !req.Body.Confirm {
-		return gen.RunSpaceSweepdefaultJSONResponse(s.fail(badRequest(
-			"the space reclaim sweep replaces every file it touches and cannot be undone; " +
-				"send confirm true to run it"))), nil
+func (s *Server) RunSpaceSweep(w http.ResponseWriter, r *http.Request) {
+	var body gen.SpaceSweepRunRequest
+	if !httpserver.ReadJSON(w, r, s.log, &body, httpserver.Lenient) {
+		return
+	}
+
+	if !body.Confirm {
+		s.writeError(w, r, badRequest(
+			"the space reclaim sweep replaces every file it touches and cannot be undone; "+
+				"send confirm true to run it"))
+
+		return
 	}
 
 	var ids []int64
-	if req.Body.MediaFileIds != nil {
-		ids = *req.Body.MediaFileIds
+	if body.MediaFileIds != nil {
+		ids = *body.MediaFileIds
 	}
 
 	if len(ids) > MaxSelectionSize {
-		return gen.RunSpaceSweepdefaultJSONResponse(s.fail(badRequest(
-			"at most %d media_file_ids", MaxSelectionSize))), nil
+		s.writeError(w, r, badRequest("at most %d media_file_ids", MaxSelectionSize))
+
+		return
 	}
 
-	res, err := s.queue.SpaceSweepRun(ctx, ids, true)
+	res, err := s.queue.SpaceSweepRun(r.Context(), ids, true)
 	if err != nil {
-		return gen.RunSpaceSweepdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.RunSpaceSweep200JSONResponse{
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, gen.SpaceSweepRunResult{
 		ByPlanKind:           planKindBreakdown(res.ByPlanKind),
 		Count:                res.Count,
 		ProjectedSavingBytes: res.ProjectedSavingBytes,
 		QueuedJobIds:         nonNilInt64s(res.QueuedJobIDs),
-	}, nil
+	})
 }
 
 func sweepPreview(r job.SpaceSweepPreview) gen.SpaceSweepPreview {

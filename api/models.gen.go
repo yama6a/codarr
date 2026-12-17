@@ -819,17 +819,6 @@ type EnqueueResult struct {
 	Reason      string    `json:"reason"`
 }
 
-// Error defines model for Error.
-type Error struct {
-	// Error Stable machine-readable code, snake_case.
-	//
-	// Example: not_found
-	Error string `json:"error"`
-
-	// Message Human-readable detail, specific enough to act on.
-	Message string `json:"message"`
-}
-
 // Event defines model for Event.
 type Event struct {
 	Category    string     `json:"category"`
@@ -1602,6 +1591,31 @@ type PolicyVideoCopyRule struct {
 	HevcProfiles             []string `json:"hevc_profiles"`
 	ProgressiveOnly          bool     `json:"progressive_only"`
 	UnknownScanIsProgressive bool     `json:"unknown_scan_is_progressive"`
+}
+
+// Problem RFC 9457 problem details.
+type Problem struct {
+	// Code Stable machine-readable code, snake_case. Null for a failure without a code, such as a 500.
+	//
+	// Example: not_found
+	Code *string `json:"code"`
+
+	// Detail Human-readable detail, specific enough to act on. Null on a 500.
+	Detail *string `json:"detail"`
+
+	// Instance The request path.
+	//
+	// Example: /api/jobs/4
+	Instance *string `json:"instance"`
+
+	// Status Example: 404
+	Status int `json:"status"`
+
+	// Title Example: Not Found
+	Title string `json:"title"`
+
+	// Type Example: about:blank
+	Type string `json:"type"`
 }
 
 // Provenance Derived on every analysis, never set by a user. `modified_since_transcode`

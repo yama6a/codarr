@@ -502,9 +502,9 @@ func TestImportArrRoots_RefusesAnUnmappedRootFolder(t *testing.T) {
 		}, nil
 	}
 
-	body := decodeInto[gen.Error](t, h.do(t, "POST", "/api/arr/1/import-roots", nil), 409)
+	body := decodeInto[gen.Problem](t, h.do(t, "POST", "/api/arr/1/import-roots", nil), 409)
 
-	require.Equal(t, "missing_path_mapping", body.Error)
+	require.Equal(t, new("missing_path_mapping"), body.Code)
 	require.Empty(t, h.store.CreateRootCalls())
 }
 

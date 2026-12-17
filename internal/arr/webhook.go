@@ -34,7 +34,10 @@ type Event struct {
 	IsUpgrade    bool
 	DeleteReason string
 	Item         ItemRef
-	Files        []EventFile
+
+	// FolderPath is movie.folderPath or series.path, as the sending instance sees it.
+	FolderPath string
+	Files      []EventFile
 }
 
 // EventFile is one file the event is about; RemotePath is the sending instance's view
@@ -167,14 +170,13 @@ func parseRadarr(body []byte) (Event, error) {
 		DeleteReason: p.DeleteReason,
 	}
 
-	var folder string
 	if p.Movie != nil {
 		e.Title = p.Movie.Title
 		e.Item.MovieID = p.Movie.ID
-		folder = p.Movie.FolderPath
+		e.FolderPath = p.Movie.FolderPath
 	}
 
-	e.Files = collectFiles(folder, p.MovieFile, p.RenamedMovieFiles)
+	e.Files = collectFiles(e.FolderPath, p.MovieFile, p.RenamedMovieFiles)
 
 	return e, validate(e)
 }
@@ -193,11 +195,10 @@ func parseSonarr(body []byte) (Event, error) {
 		DeleteReason: p.DeleteReason,
 	}
 
-	var folder string
 	if p.Series != nil {
 		e.Title = p.Series.Title
 		e.Item.SeriesID = p.Series.ID
-		folder = p.Series.Path
+		e.FolderPath = p.Series.Path
 	}
 
 	for _, ep := range p.Episodes {
@@ -206,7 +207,7 @@ func parseSonarr(body []byte) (Event, error) {
 		}
 	}
 
-	e.Files = collectFiles(folder, p.EpisodeFile, p.RenamedEpisodeFiles)
+	e.Files = collectFiles(e.FolderPath, p.EpisodeFile, p.RenamedEpisodeFiles)
 
 	return e, validate(e)
 }

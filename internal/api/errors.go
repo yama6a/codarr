@@ -2,125 +2,121 @@ package api
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
-	gen "github.com/yama6a/codarr/api"
+	"github.com/go-chi/chi/v5/middleware"
 	"github.com/yama6a/codarr/internal/arr"
 	"github.com/yama6a/codarr/internal/ingest"
 	"github.com/yama6a/codarr/internal/job"
-	"github.com/yama6a/codarr/internal/pkg/store"
 	"github.com/yama6a/codarr/internal/plex"
+	"github.com/yama6a/gokit/v3/fault"
+	"github.com/yama6a/gokit/v3/httpserver"
 	"go.uber.org/zap"
 )
 
-// Error is the failure the API renders; the spec has one default response per operation,
-// so the status code travels on the error rather than in the response type.
-type Error struct {
-	Status  int
-	Code    string
-	Message string
-	Err     error
+// The classes of failure this package finds itself. Each has a problem code of its own.
+var (
+	errPathTraversal    = fmt.Errorf("path traversal: %w", fault.ErrMalformed)
+	errPathOutsideRoots = fmt.Errorf("path outside the roots: %w", fault.ErrMalformed)
+	errRootExists       = fmt.Errorf("root exists: %w", fault.ErrConflict)
+	errRootOverlaps     = fmt.Errorf("root overlaps: %w", fault.ErrConflict)
+	errNoPINFlow        = fmt.Errorf("no PIN flow: %w", fault.ErrConflict)
+)
+
+// faultPkg is what fault puts before the text of an error of this package.
+const faultPkg = "api"
+
+func badRequest(format string, args ...any) error {
+	return fault.Newf(fault.ErrMalformed, faultPkg, format, args...)
 }
 
-var _ error = (*Error)(nil)
+// The codes of a 5xx. Every other code is a failure of the request.
+const (
+	codeUpstreamUnauthorized = "upstream_unauthorized"
+	codeUpstreamError        = "upstream_error"
+	codeCancelled            = "cancelled"
+	codeInternal             = "internal_error"
+)
 
-func (e *Error) Error() string {
-	if e.Err == nil {
-		return e.Code + ": " + e.Message
+func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
+	code := codeOf(err)
+
+	switch code {
+	case codeUpstreamUnauthorized, codeUpstreamError:
+		s.writeBadGateway(w, r, err, code)
+	case codeCancelled:
+		httpserver.WriteError(w, r, s.log, fault.Newf(fault.ErrUnavailable, faultPkg, "%w", err), code)
+	case codeInternal:
+		httpserver.WriteError(w, r, s.log, err, code)
+	default:
+		// The operator acts on the path, the instance and the cause, so the client gets the whole text.
+		detail := strings.TrimPrefix(err.Error(), faultPkg+": ")
+		httpserver.WriteError(w, r, s.log, fault.New(err, faultPkg, detail), code)
+
+		return
 	}
 
-	return e.Code + ": " + e.Message + ": " + e.Err.Error()
-}
-
-func (e *Error) Unwrap() error { return e.Err }
-
-func badRequest(format string, args ...any) *Error {
-	return &Error{Status: http.StatusBadRequest, Code: "bad_request", Message: fmt.Sprintf(format, args...)}
-}
-
-func conflict(code, format string, args ...any) *Error {
-	return &Error{Status: http.StatusConflict, Code: code, Message: fmt.Sprintf(format, args...)}
-}
-
-// errBody has the exact shape every generated `<Operation>defaultJSONResponse`
-// has, so one helper can build the body for all fifty of them.
-type errBody struct {
-	Body       gen.Error
-	StatusCode int
-}
-
-// fail turns any error into the response body, logging server-side faults.
-// Client mistakes are not logged: a 404 from a stale UI tab is not an incident.
-func (s *Server) fail(err error) errBody {
-	status, code, message := classify(err)
-
-	if status >= http.StatusInternalServerError {
-		s.log.Error("request failed", zap.String("code", code), zap.Error(err))
-
-		if s.metrics != nil {
-			s.metrics.Error(code)
-		}
-	}
-
-	return errBody{
-		Body:       gen.Error{Error: code, Message: message},
-		StatusCode: status,
+	if s.metrics != nil {
+		s.metrics.Error(code)
 	}
 }
 
-//nolint:cyclop // one flat mapping table; splitting it would only hide the mapping
-func classify(err error) (status int, code, message string) {
-	if apiErr, ok := errors.AsType[*Error](err); ok {
-		return apiErr.Status, apiErr.Code, apiErr.Message
-	}
+// fault has no class for the failure of another service, so the 502 is written here.
+func (s *Server) writeBadGateway(w http.ResponseWriter, r *http.Request, err error, code string) {
+	s.log.Warn("request failed",
+		zap.String("method", r.Method),
+		zap.String("path", r.URL.Path),
+		zap.String("request_id", middleware.GetReqID(r.Context())),
+		zap.Error(err))
 
+	httpserver.WriteProblem(w, httpserver.Problem{
+		Status:   http.StatusBadGateway,
+		Detail:   err.Error(),
+		Code:     code,
+		Instance: r.URL.Path,
+	})
+}
+
+//nolint:cyclop // one flat table of codes; splitting it would only hide it
+func codeOf(err error) string {
 	switch {
-	case errors.Is(err, store.ErrNotFound):
-		return http.StatusNotFound, "not_found", err.Error()
+	case errors.Is(err, errPathTraversal):
+		return "path_traversal"
+	case errors.Is(err, errPathOutsideRoots), errors.Is(err, ingest.ErrOutsideRoots):
+		return "path_outside_roots"
+	case errors.Is(err, errRootExists):
+		return "root_exists"
+	case errors.Is(err, errRootOverlaps):
+		return "root_overlaps"
+	case errors.Is(err, errNoPINFlow):
+		return "no_pin_flow"
 	case errors.Is(err, ingest.ErrUnknownWebhook):
-		return http.StatusNotFound, "unknown_webhook", err.Error()
-	case errors.Is(err, ingest.ErrOutsideRoots):
-		return http.StatusBadRequest, "path_outside_roots", err.Error()
+		return "unknown_webhook"
 	case errors.Is(err, ingest.ErrNotAFile):
-		return http.StatusBadRequest, "not_a_file", err.Error()
+		return "not_a_file"
 	case errors.Is(err, job.ErrConfirmationRequired):
-		return http.StatusBadRequest, "confirmation_required", err.Error()
+		return "confirmation_required"
 	case errors.Is(err, job.ErrNotRunning):
-		return http.StatusConflict, "not_running", err.Error()
-	case errors.Is(err, arr.ErrUnknownFlavour), errors.Is(err, arr.ErrBadPayload):
-		return http.StatusBadRequest, "bad_request", err.Error()
+		return "not_running"
 	case errors.Is(err, arr.ErrNoPathMapping):
-		return http.StatusConflict, "missing_path_mapping", err.Error()
+		return "missing_path_mapping"
 	case errors.Is(err, plex.ErrNotConfigured), errors.Is(err, arr.ErrNotConfigured):
-		return http.StatusConflict, "not_configured", err.Error()
+		return "not_configured"
+	case errors.Is(err, fault.ErrMalformed):
+		return "bad_request"
+	case errors.Is(err, fault.ErrNotFound):
+		return "not_found"
 	case errors.Is(err, plex.ErrUnauthorized), errors.Is(err, arr.ErrUnauthorized):
-		return http.StatusBadGateway, "upstream_unauthorized", err.Error()
+		return codeUpstreamUnauthorized
 	case errors.Is(err, plex.ErrRequestFailed), errors.Is(err, plex.ErrUnreadable),
 		errors.Is(err, arr.ErrRequestFailed), errors.Is(err, arr.ErrUnreadable):
-		return http.StatusBadGateway, "upstream_error", err.Error()
-	case errors.Is(err, plex.ErrNoSection), errors.Is(err, plex.ErrNoRatingKey):
-		return http.StatusNotFound, "not_found", err.Error()
+		return codeUpstreamError
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
-		return http.StatusServiceUnavailable, "cancelled", err.Error()
+		return codeCancelled
 	default:
-		return http.StatusInternalServerError, "internal_error", "internal error"
+		return codeInternal
 	}
-}
-
-// writeError is the escape hatch for the two handlers that write the response
-// themselves rather than returning a generated response object.
-func (s *Server) writeError(w http.ResponseWriter, status int, code, message string) {
-	s.log.Error("request failed", zap.String("code", code), zap.String("error", message))
-
-	body, err := json.Marshal(gen.Error{Error: code, Message: message})
-	if err != nil {
-		body = []byte(`{"error":"internal_error","message":"the error could not be encoded"}`)
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_, _ = w.Write(body)
 }

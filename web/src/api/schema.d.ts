@@ -871,14 +871,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        Error: {
+        /** @description RFC 9457 problem details. */
+        Problem: {
+            /** @example about:blank */
+            type: string;
+            /** @example Not Found */
+            title: string;
+            /** @example 404 */
+            status: number;
+            /** @description Human-readable detail, specific enough to act on. Null on a 500. */
+            detail: string | null;
             /**
-             * @description Stable machine-readable code, snake_case.
+             * @description The request path.
+             * @example /api/jobs/4
+             */
+            instance: string | null;
+            /**
+             * @description Stable machine-readable code, snake_case. Null for a failure without a code, such as a 500.
              * @example not_found
              */
-            error: string;
-            /** @description Human-readable detail, specific enough to act on. */
-            message: string;
+            code: string | null;
         };
         Health: {
             /** @enum {string} */
@@ -2228,14 +2240,15 @@ export interface components {
         /**
          * @description Any failure. 400 for a malformed request or an unconfirmed destructive
          *     operation, 404 for an unknown id, 409 for a conflicting state, 502 when
-         *     a downstream Plex or *arr call fails, 500 otherwise.
+         *     a downstream Plex or *arr call fails, 503 when the request ran out of
+         *     time, 500 otherwise.
          */
-        Error: {
+        Problem: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": components["schemas"]["Error"];
+                "application/problem+json": components["schemas"]["Problem"];
             };
         };
     };
@@ -2268,7 +2281,7 @@ export interface operations {
                     "application/json": components["schemas"]["Health"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     getReady: {
@@ -2298,7 +2311,7 @@ export interface operations {
                     "application/json": components["schemas"]["Readiness"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     getVersion: {
@@ -2319,7 +2332,7 @@ export interface operations {
                     "application/json": components["schemas"]["Version"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     getPolicy: {
@@ -2340,7 +2353,7 @@ export interface operations {
                     "application/json": components["schemas"]["Policy"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     getSettings: {
@@ -2361,7 +2374,7 @@ export interface operations {
                     "application/json": components["schemas"]["Settings"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     updateSettings: {
@@ -2386,7 +2399,7 @@ export interface operations {
                     "application/json": components["schemas"]["Settings"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     getPlex: {
@@ -2407,7 +2420,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlexConfig"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     updatePlex: {
@@ -2432,7 +2445,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlexConfig"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     testPlex: {
@@ -2456,7 +2469,7 @@ export interface operations {
                     "application/json": components["schemas"]["TestResult"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     listPlexLibraries: {
@@ -2477,7 +2490,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlexLibrary"][];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     resolvePlexPath: {
@@ -2502,7 +2515,7 @@ export interface operations {
                     "application/json": components["schemas"]["ResolvePathResult"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     startPlexAuth: {
@@ -2523,7 +2536,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlexAuthStart"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     pollPlexAuth: {
@@ -2550,7 +2563,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlexAuthPoll"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     listArrInstances: {
@@ -2571,7 +2584,7 @@ export interface operations {
                     "application/json": components["schemas"]["ArrInstance"][];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     createArrInstance: {
@@ -2596,7 +2609,7 @@ export interface operations {
                     "application/json": components["schemas"]["ArrInstance"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     getArrInstance: {
@@ -2619,7 +2632,7 @@ export interface operations {
                     "application/json": components["schemas"]["ArrInstance"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     updateArrInstance: {
@@ -2646,7 +2659,7 @@ export interface operations {
                     "application/json": components["schemas"]["ArrInstance"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     deleteArrInstance: {
@@ -2667,7 +2680,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     testArrInstance: {
@@ -2690,7 +2703,7 @@ export interface operations {
                     "application/json": components["schemas"]["TestResult"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     listArrRootFolders: {
@@ -2713,7 +2726,7 @@ export interface operations {
                     "application/json": components["schemas"]["ArrRootFolder"][];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     importArrRoots: {
@@ -2736,7 +2749,7 @@ export interface operations {
                     "application/json": components["schemas"]["ImportRootsResult"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     listRoots: {
@@ -2757,7 +2770,7 @@ export interface operations {
                     "application/json": components["schemas"]["RootList"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     createRoot: {
@@ -2782,7 +2795,7 @@ export interface operations {
                     "application/json": components["schemas"]["Root"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     deleteRoot: {
@@ -2803,7 +2816,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     scanRoot: {
@@ -2826,7 +2839,7 @@ export interface operations {
                     "application/json": components["schemas"]["ScanStarted"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     listMedia: {
@@ -2861,7 +2874,7 @@ export interface operations {
                     "application/json": components["schemas"]["MediaPage"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     getMediaFile: {
@@ -2884,7 +2897,7 @@ export interface operations {
                     "application/json": components["schemas"]["MediaDetail"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     analyzeMediaFile: {
@@ -2907,7 +2920,7 @@ export interface operations {
                     "application/json": components["schemas"]["MediaDetail"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     queueMediaFile: {
@@ -2930,7 +2943,7 @@ export interface operations {
                     "application/json": components["schemas"]["EnqueueResult"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     ignoreMediaFile: {
@@ -2953,7 +2966,7 @@ export interface operations {
                     "application/json": components["schemas"]["MediaDetail"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     unignoreMediaFile: {
@@ -2976,7 +2989,7 @@ export interface operations {
                     "application/json": components["schemas"]["MediaDetail"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     recheckAllMedia: {
@@ -3001,7 +3014,7 @@ export interface operations {
                     "application/json": components["schemas"]["RecheckResult"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     recheckSelectedMedia: {
@@ -3026,7 +3039,7 @@ export interface operations {
                     "application/json": components["schemas"]["RecheckResult"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     verifyMediaIntegrity: {
@@ -3049,7 +3062,7 @@ export interface operations {
                     "application/json": components["schemas"]["IntegrityResult"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     verifyMediaIntegrityBulk: {
@@ -3074,7 +3087,7 @@ export interface operations {
                     "application/json": components["schemas"]["IntegrityBulkResult"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     previewSpaceSweep: {
@@ -3095,7 +3108,7 @@ export interface operations {
                     "application/json": components["schemas"]["SpaceSweepPreview"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     runSpaceSweep: {
@@ -3120,7 +3133,7 @@ export interface operations {
                     "application/json": components["schemas"]["SpaceSweepRunResult"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     listJobs: {
@@ -3147,7 +3160,7 @@ export interface operations {
                     "application/json": components["schemas"]["JobPage"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     getJob: {
@@ -3170,7 +3183,7 @@ export interface operations {
                     "application/json": components["schemas"]["Job"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     cancelJob: {
@@ -3193,7 +3206,7 @@ export interface operations {
                     "application/json": components["schemas"]["Job"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     restartJob: {
@@ -3216,7 +3229,7 @@ export interface operations {
                     "application/json": components["schemas"]["Job"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     getQueue: {
@@ -3237,7 +3250,7 @@ export interface operations {
                     "application/json": components["schemas"]["QueueState"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     pauseQueue: {
@@ -3258,7 +3271,7 @@ export interface operations {
                     "application/json": components["schemas"]["QueueState"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     resumeQueue: {
@@ -3279,7 +3292,7 @@ export interface operations {
                     "application/json": components["schemas"]["QueueState"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     getHardware: {
@@ -3300,7 +3313,7 @@ export interface operations {
                     "application/json": components["schemas"]["Hardware"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     probeHardware: {
@@ -3321,7 +3334,7 @@ export interface operations {
                     "application/json": components["schemas"]["Hardware"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     receiveArrWebhook: {
@@ -3349,7 +3362,7 @@ export interface operations {
                     "application/json": components["schemas"]["WebhookAck"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     getStats: {
@@ -3370,7 +3383,7 @@ export interface operations {
                     "application/json": components["schemas"]["Stats"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     listEvents: {
@@ -3400,7 +3413,7 @@ export interface operations {
                     "application/json": components["schemas"]["EventPage"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     listCompletions: {
@@ -3425,7 +3438,7 @@ export interface operations {
                     "application/json": components["schemas"]["CompletionPage"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
     getDashboard: {
@@ -3446,7 +3459,7 @@ export interface operations {
                     "application/json": components["schemas"]["Dashboard"];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components["responses"]["Problem"];
         };
     };
 }

@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/yama6a/codarr/internal/pkg/clock"
-	"github.com/yama6a/gokit/v2/httpclient"
-	"github.com/yama6a/gokit/v2/retryhttp"
+	"github.com/yama6a/gokit/v3/httpclient"
+	"github.com/yama6a/gokit/v3/retryhttp"
 )
 
 // maxResponseBytes caps what a single answer may cost in memory. A whole

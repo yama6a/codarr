@@ -2,32 +2,38 @@ package api
 
 import (
 	"context"
+	"net/http"
 
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/pathmap"
+	"github.com/yama6a/gokit/v3/httpserver"
 	"go.uber.org/zap"
 )
 
 // ListRoots carries the contested roots too, because plan.md 18.4 wants a conflict shown
 // as a standing error rather than only after an import, and it is the same rows.
-func (s *Server) ListRoots(ctx context.Context, _ gen.ListRootsRequestObject) (gen.ListRootsResponseObject, error) {
-	roots, err := s.store.ListRoots(ctx)
+func (s *Server) ListRoots(w http.ResponseWriter, r *http.Request) {
+	roots, err := s.store.ListRoots(r.Context())
 	if err != nil {
-		return gen.ListRootsdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	names, err := s.instanceNames(ctx)
+	names, err := s.instanceNames(r.Context())
 	if err != nil {
-		return gen.ListRootsdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
 	out := make([]gen.Root, 0, len(roots))
-	for _, r := range roots {
-		out = append(out, root(r, instanceName(names, r.ArrInstanceID)))
+	for _, stored := range roots {
+		out = append(out, root(stored, instanceName(names, stored.ArrInstanceID)))
 	}
 
-	return gen.ListRoots200JSONResponse{Roots: out, Conflicts: contestedRoots(roots, names)}, nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, gen.RootList{Roots: out, Conflicts: contestedRoots(roots, names)})
 }
 
 // Only enabled roots owned by an instance count, which is the same rule attribution
@@ -51,58 +57,67 @@ func contestedRoots(roots []domain.Root, names map[int64]string) []gen.Contested
 
 // CreateRoot refuses a root nesting inside an existing one, because two roots over one
 // file make attribution ambiguous and plan.md 16.2 says never to guess an owner.
-func (s *Server) CreateRoot(
-	ctx context.Context, req gen.CreateRootRequestObject,
-) (gen.CreateRootResponseObject, error) {
-	if req.Body == nil {
-		return gen.CreateRootdefaultJSONResponse(s.fail(badRequest("a root body is required"))), nil
+func (s *Server) CreateRoot(w http.ResponseWriter, r *http.Request) {
+	var body gen.RootCreate
+	if !httpserver.ReadJSON(w, r, s.log, &body, httpserver.Lenient) {
+		return
 	}
 
-	path, err := s.rootPath(ctx, req.Body.Path)
+	path, err := s.rootPath(r.Context(), body.Path)
 	if err != nil {
-		return gen.CreateRootdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	if req.Body.ArrInstanceId != nil {
-		if _, err := s.store.GetArrInstance(ctx, *req.Body.ArrInstanceId); err != nil {
-			return gen.CreateRootdefaultJSONResponse(s.fail(err)), nil
+	if body.ArrInstanceId != nil {
+		if _, err := s.store.GetArrInstance(r.Context(), *body.ArrInstanceId); err != nil {
+			s.writeError(w, r, err)
+
+			return
 		}
 	}
 
-	created, err := s.store.CreateRoot(ctx, domain.Root{
+	created, err := s.store.CreateRoot(r.Context(), domain.Root{
 		Path:          path,
-		ArrInstanceID: req.Body.ArrInstanceId,
-		Enabled:       boolOr(req.Body.Enabled, true),
+		ArrInstanceID: body.ArrInstanceId,
+		Enabled:       boolOr(body.Enabled, true),
 	})
 	if err != nil {
-		return gen.CreateRootdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	names, err := s.instanceNames(ctx)
+	names, err := s.instanceNames(r.Context())
 	if err != nil {
-		return gen.CreateRootdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.CreateRoot201JSONResponse(root(created, instanceName(names, created.ArrInstanceID))), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusCreated, root(created, instanceName(names, created.ArrInstanceID)))
 }
 
 // DeleteRoot removes a root. The media rows under it are kept: they carry the
 // job history, and plan.md 13.2 retires files by status rather than deletion.
-func (s *Server) DeleteRoot(
-	ctx context.Context, req gen.DeleteRootRequestObject,
-) (gen.DeleteRootResponseObject, error) {
-	if err := s.store.DeleteRoot(ctx, req.Id); err != nil {
-		return gen.DeleteRootdefaultJSONResponse(s.fail(err)), nil
+func (s *Server) DeleteRoot(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	if err := s.store.DeleteRoot(r.Context(), id); err != nil {
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.DeleteRoot204Response{}, nil
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // ScanRoot answers 202 and walks in the background, because a full root takes minutes
 // and the request would time out long before it finished.
-func (s *Server) ScanRoot(ctx context.Context, req gen.ScanRootRequestObject) (gen.ScanRootResponseObject, error) {
-	if _, err := s.store.GetRoot(ctx, req.Id); err != nil {
-		return gen.ScanRootdefaultJSONResponse(s.fail(err)), nil
+func (s *Server) ScanRoot(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	if _, err := s.store.GetRoot(r.Context(), id); err != nil {
+		s.writeError(w, r, err)
+
+		return
 	}
 
 	started := s.clk.Now()
@@ -110,9 +125,9 @@ func (s *Server) ScanRoot(ctx context.Context, req gen.ScanRootRequestObject) (g
 	// Detaching is the point: the request context is cancelled the moment the
 	// 202 is written, and a full root walk takes minutes.
 	//nolint:gosec,contextcheck // G118: the request context must not bound the walk
-	go s.scanInBackground(req.Id)
+	go s.scanInBackground(id)
 
-	return gen.ScanRoot202JSONResponse{RootId: req.Id, StartedAt: started}, nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusAccepted, gen.ScanStarted{RootId: id, StartedAt: started})
 }
 
 // scanInBackground detaches from the request context, which is cancelled the

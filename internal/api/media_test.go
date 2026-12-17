@@ -200,8 +200,8 @@ func TestGetMediaFile_MissingRowIs404(t *testing.T) {
 		return domain.MediaFile{}, store.ErrNotFound
 	}
 
-	body := decodeInto[gen.Error](t, h.do(t, "GET", "/api/media/999", nil), 404)
-	require.Equal(t, "not_found", body.Error)
+	body := decodeInto[gen.Problem](t, h.do(t, "GET", "/api/media/999", nil), 404)
+	require.Equal(t, new("not_found"), body.Code)
 }
 
 func TestGetMediaFile_UnexpectedErrorHidesDetail(t *testing.T) {
@@ -212,9 +212,9 @@ func TestGetMediaFile_UnexpectedErrorHidesDetail(t *testing.T) {
 		return domain.MediaFile{}, errUnreadable
 	}
 
-	body := decodeInto[gen.Error](t, h.do(t, "GET", "/api/media/1", nil), 500)
-	require.Equal(t, "internal_error", body.Error)
-	require.Equal(t, "internal error", body.Message)
+	body := decodeInto[gen.Problem](t, h.do(t, "GET", "/api/media/1", nil), 500)
+	require.Nil(t, body.Code)
+	require.Nil(t, body.Detail)
 }
 
 // plan.md 12: provenance is derived from the fingerprints, never supplied, and

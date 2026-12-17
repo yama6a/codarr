@@ -8,6 +8,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/pkg/clock"
+	"github.com/yama6a/gokit/v3/httpserver"
 	"go.uber.org/zap"
 )
 
@@ -24,7 +25,7 @@ const (
 	MaxEventLimit     = 1000
 )
 
-// Server implements the generated StrictServerInterface.
+// Server implements the generated ServerInterface.
 type Server struct {
 	store    Store
 	db       Pinger
@@ -49,7 +50,7 @@ type Server struct {
 	compat compatCache
 }
 
-var _ gen.StrictServerInterface = (*Server)(nil)
+var _ gen.ServerInterface = (*Server)(nil)
 
 // New returns the API server.
 func New(d Deps) *Server {
@@ -83,30 +84,21 @@ func New(d Deps) *Server {
 func (s *Server) Router(r chi.Router) http.Handler {
 	r.Get("/api/openapi.json", s.serveSpec)
 
-	return gen.HandlerFromMux(gen.NewStrictHandler(s, nil), r)
+	return gen.HandlerWithOptions(s, gen.ChiServerOptions{BaseRouter: r, ErrorHandlerFunc: httpserver.BadParameter})
 }
 
 // serveSpec hands out the spec the client types are generated from, so the UI
 // and any operator can read what this binary actually serves.
-func (s *Server) serveSpec(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) serveSpec(w http.ResponseWriter, r *http.Request) {
 	spec, err := gen.GetSpec()
 	if err != nil {
-		s.writeError(w, http.StatusInternalServerError, "spec_unavailable", err.Error())
+		s.writeError(w, r, err)
 
 		return
 	}
 
-	body, err := spec.MarshalJSON()
-	if err != nil {
-		s.writeError(w, http.StatusInternalServerError, "spec_unavailable", err.Error())
-
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-cache")
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(body)
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, spec)
 }
 
 type compatCache struct {

@@ -51,8 +51,15 @@ func TestRouter_OnlyAnUnknownAPIPathIsAnError(t *testing.T) {
 
 	unknown := get("/api/nope")
 	require.Equal(t, http.StatusNotFound, unknown.Code)
-	require.Equal(t, "application/json", unknown.Header().Get("Content-Type"))
-	require.JSONEq(t, `{"error":"not_found","message":"no such endpoint: GET /api/nope"}`, unknown.Body.String())
+	require.Equal(t, "application/problem+json", unknown.Header().Get("Content-Type"))
+	require.JSONEq(t, `{
+		"type": "about:blank",
+		"title": "Not Found",
+		"status": 404,
+		"detail": "no such endpoint: GET /api/nope",
+		"instance": "/api/nope",
+		"code": "not_found"
+	}`, unknown.Body.String())
 
 	// The embedded UI exists only after a frontend build, so the test compares with its handler.
 	ui := httptest.NewRecorder()

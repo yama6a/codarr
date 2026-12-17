@@ -35,9 +35,9 @@ func TestResolvePlexPath_RejectsTraversalAndPathsOutsideTheRoots(t *testing.T) {
 			}
 
 			rec := h.do(t, "POST", "/api/plex/resolve-path", gen.ResolvePathRequest{Path: tc.path})
-			body := decodeInto[gen.Error](t, rec, 400)
+			body := decodeInto[gen.Problem](t, rec, 400)
 
-			require.Equal(t, tc.code, body.Error)
+			require.Equal(t, new(tc.code), body.Code)
 		})
 	}
 }
@@ -81,9 +81,9 @@ func TestCreateRoot_RejectsTraversalRelativeAndOverlappingPaths(t *testing.T) {
 			rec := h.do(t, "POST", "/api/roots", gen.RootCreate{Path: tc.path})
 			require.Contains(t, []int{400, 409}, rec.Code, rec.Body.String())
 
-			var body gen.Error
+			var body gen.Problem
 			require.NoError(t, decodeJSON(rec.Body.Bytes(), &body))
-			require.Equal(t, tc.code, body.Error)
+			require.Equal(t, new(tc.code), body.Code)
 		})
 	}
 }
@@ -114,9 +114,9 @@ func TestAnalyzeMediaFile_RefusesAStoredPathOutsideTheRoots(t *testing.T) {
 		return domain.MediaFile{ID: 1, Path: "/somewhere/else/a.mkv"}, nil
 	}
 
-	body := decodeInto[gen.Error](t, h.do(t, "POST", "/api/media/1/analyze", nil), 400)
+	body := decodeInto[gen.Problem](t, h.do(t, "POST", "/api/media/1/analyze", nil), 400)
 
-	require.Equal(t, "path_outside_roots", body.Error)
+	require.Equal(t, new("path_outside_roots"), body.Code)
 	require.Empty(t, h.analyzer.AnalyzeCalls())
 }
 
@@ -134,8 +134,8 @@ func TestUpdateSettings_RejectsARelativeTempDir(t *testing.T) {
 		TempDir:   "tmp/staging",
 	})
 
-	body := decodeInto[gen.Error](t, rec, 400)
-	require.Equal(t, "bad_request", body.Error)
+	body := decodeInto[gen.Problem](t, rec, 400)
+	require.Equal(t, new("bad_request"), body.Code)
 	require.Empty(t, h.store.UpdateSettingsCalls())
 }
 

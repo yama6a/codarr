@@ -13,6 +13,7 @@ import (
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/fsx"
 	"github.com/yama6a/codarr/internal/pkg/store"
+	"github.com/yama6a/gokit/v3/fault"
 )
 
 //go:generate go tool moq -out mock/fs_mock.go -pkg mock . FS
@@ -26,13 +27,13 @@ import (
 var (
 	// ErrOutsideRoots is plan.md 21's path validation: a path under no
 	// configured root is not something ingest will touch, whatever asked for it.
-	ErrOutsideRoots = errors.New("ingest: path is not under any enabled root")
+	ErrOutsideRoots = fault.New(fault.ErrMalformed, "ingest", "path is not under any enabled root")
 
 	// ErrUnknownWebhook means no instance owns that webhook id.
-	ErrUnknownWebhook = errors.New("ingest: unknown webhook id")
+	ErrUnknownWebhook = fault.New(fault.ErrNotFound, "ingest", "unknown webhook id")
 
 	// ErrNotAFile is a directory or a special file reaching per-file analysis.
-	ErrNotAFile = errors.New("ingest: not a regular file")
+	ErrNotAFile = fault.New(fault.ErrMalformed, "ingest", "not a regular file")
 
 	// ErrRootUnreadable is a root that cannot be stat'ed. An unmounted NFS export looks
 	// exactly like an empty library, so the scan refuses to prune against it (13.2).

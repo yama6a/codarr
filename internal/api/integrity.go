@@ -4,9 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/pkg/domain"
+	"github.com/yama6a/gokit/v3/fault"
+	"github.com/yama6a/gokit/v3/httpserver"
 )
 
 // Provenance is derived from the fingerprints and never set by a user, so these
@@ -14,42 +17,48 @@ import (
 
 // VerifyMediaIntegrity recomputes one file's fingerprint and compares it with
 // what was recorded at promotion.
-func (s *Server) VerifyMediaIntegrity(
-	ctx context.Context, req gen.VerifyMediaIntegrityRequestObject,
-) (gen.VerifyMediaIntegrityResponseObject, error) {
-	res, err := s.verifyOne(ctx, req.Id)
+func (s *Server) VerifyMediaIntegrity(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	res, err := s.verifyOne(r.Context(), id)
 	if err != nil {
-		return gen.VerifyMediaIntegritydefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.VerifyMediaIntegrity200JSONResponse(res), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, res)
 }
 
 // VerifyMediaIntegrityBulk is the same for a selection. One unreadable file does
 // not fail the batch: its own result carries the message.
-func (s *Server) VerifyMediaIntegrityBulk(
-	ctx context.Context, req gen.VerifyMediaIntegrityBulkRequestObject,
-) (gen.VerifyMediaIntegrityBulkResponseObject, error) {
-	if req.Body == nil || len(req.Body.Ids) == 0 {
-		return gen.VerifyMediaIntegrityBulk200JSONResponse{Results: []gen.IntegrityResult{}}, nil
+func (s *Server) VerifyMediaIntegrityBulk(w http.ResponseWriter, r *http.Request) {
+	var body gen.VerifyIntegrityRequest
+	if !httpserver.ReadJSON(w, r, s.log, &body, httpserver.Lenient) {
+		return
 	}
 
-	if len(req.Body.Ids) > MaxSelectionSize {
-		return gen.VerifyMediaIntegrityBulkdefaultJSONResponse(s.fail(badRequest(
-			"at most %d ids", MaxSelectionSize))), nil
+	if len(body.Ids) == 0 {
+		httpserver.WriteJSON(w, r, s.log, http.StatusOK, gen.IntegrityBulkResult{Results: []gen.IntegrityResult{}})
+
+		return
 	}
 
-	out := gen.IntegrityBulkResult{Results: make([]gen.IntegrityResult, 0, len(req.Body.Ids))}
+	if len(body.Ids) > MaxSelectionSize {
+		s.writeError(w, r, badRequest("at most %d ids", MaxSelectionSize))
 
-	for _, id := range req.Body.Ids {
-		res, err := s.verifyOne(ctx, id)
+		return
+	}
+
+	out := gen.IntegrityBulkResult{Results: make([]gen.IntegrityResult, 0, len(body.Ids))}
+
+	for _, id := range body.Ids {
+		res, err := s.verifyOne(r.Context(), id)
 		if err != nil {
 			// A bad request or a cancelled batch fails the whole call; a single
 			// row that could not be loaded is reported in its own result.
-			var apiErr *Error
-			if errors.As(err, &apiErr) || ctx.Err() != nil {
-				//nolint:nilerr // the failure is rendered into the response, not dropped
-				return gen.VerifyMediaIntegrityBulkdefaultJSONResponse(s.fail(err)), nil
+			if errors.Is(err, fault.ErrMalformed) || r.Context().Err() != nil {
+				s.writeError(w, r, err)
+
+				return
 			}
 
 			res = gen.IntegrityResult{
@@ -69,7 +78,7 @@ func (s *Server) VerifyMediaIntegrityBulk(
 		out.Results = append(out.Results, res)
 	}
 
-	return gen.VerifyMediaIntegrityBulk200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 func (s *Server) verifyOne(ctx context.Context, id int64) (gen.IntegrityResult, error) {

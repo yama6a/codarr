@@ -3,12 +3,12 @@ package api
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/yama6a/codarr/internal/pkg/pathmap"
+	"github.com/yama6a/gokit/v3/fault"
 )
 
 // Path validation is input validation, not authorisation: plan.md 21 forbids an auth
@@ -27,11 +27,7 @@ func cleanPath(raw string) (string, error) {
 	}
 
 	if slices.Contains(strings.Split(p, "/"), "..") {
-		return "", &Error{
-			Status:  http.StatusBadRequest,
-			Code:    "path_traversal",
-			Message: "path " + raw + " contains a .. segment",
-		}
+		return "", fault.Newf(errPathTraversal, faultPkg, "path %s contains a .. segment", raw)
 	}
 
 	cleaned := pathmap.Normalise(p)
@@ -40,6 +36,11 @@ func cleanPath(raw string) (string, error) {
 	}
 
 	return cleaned, nil
+}
+
+// badPath says which field of the request holds the path that err rejects.
+func badPath(field string, err error) error {
+	return badRequest("%s: %s: %s", field, codeOf(err), fault.Detail(err))
 }
 
 // Every path a request supplies is checked, because the roots are the whole of the
@@ -56,11 +57,7 @@ func (s *Server) underRoots(ctx context.Context, raw string) (string, error) {
 	}
 
 	if _, ok := pathmap.Attribute(roots, cleaned); !ok {
-		return "", &Error{
-			Status:  http.StatusBadRequest,
-			Code:    "path_outside_roots",
-			Message: "path " + cleaned + " is not under any configured root",
-		}
+		return "", fault.Newf(errPathOutsideRoots, faultPkg, "path %s is not under any configured root", cleaned)
 	}
 
 	return cleaned, nil
@@ -82,11 +79,11 @@ func (s *Server) rootPath(ctx context.Context, raw string) (string, error) {
 	for _, r := range roots {
 		existing := pathmap.Normalise(r.Path)
 		if existing == cleaned {
-			return "", conflict("root_exists", "root %s already exists", cleaned)
+			return "", fault.Newf(errRootExists, faultPkg, "root %s already exists", cleaned)
 		}
 
 		if contains(existing, cleaned) || contains(cleaned, existing) {
-			return "", conflict("root_overlaps", "root %s overlaps the existing root %s", cleaned, existing)
+			return "", fault.Newf(errRootOverlaps, faultPkg, "root %s overlaps the existing root %s", cleaned, existing)
 		}
 	}
 
@@ -102,7 +99,7 @@ func contains(parent, child string) bool {
 func mappingPath(raw, side string) (string, error) {
 	cleaned, err := cleanPath(raw)
 	if err != nil {
-		return "", badRequest("%s path mapping: %s", side, err.Error())
+		return "", badPath(side+" path mapping", err)
 	}
 
 	return cleaned, nil
@@ -117,7 +114,7 @@ func settingsDir(raw, name string) (string, error) {
 
 	cleaned, err := cleanPath(raw)
 	if err != nil {
-		return "", badRequest("%s: %s", name, err.Error())
+		return "", badPath(name, err)
 	}
 
 	return filepath.Clean(cleaned), nil

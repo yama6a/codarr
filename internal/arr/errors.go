@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+
+	"github.com/yama6a/gokit/v3/fault"
 )
 
 var (
 	// ErrNotConfigured is returned when an instance has no usable base URL or
 	// API key yet.
-	ErrNotConfigured = errors.New("arr: not configured")
+	ErrNotConfigured = fault.New(fault.ErrConflict, "arr", "not configured")
 
 	// ErrUnauthorized is a rejected API key. Radarr and Sonarr both answer 401
 	// with an empty body, so the status is all there is to go on.
@@ -23,18 +25,18 @@ var (
 	ErrUnreadable = errors.New("arr: unreadable response")
 
 	// ErrUnknownFlavour is a flavour that is neither radarr nor sonarr.
-	ErrUnknownFlavour = errors.New("arr: unknown flavour")
+	ErrUnknownFlavour = fault.New(fault.ErrMalformed, "arr", "unknown flavour")
 
 	// ErrBadPayload is a webhook body that is not JSON, or that carries none of
 	// the fields the event type needs.
-	ErrBadPayload = errors.New("arr: unreadable webhook payload")
+	ErrBadPayload = fault.New(fault.ErrMalformed, "arr", "unreadable webhook payload")
 
 	// ErrNoItem is a rescan or unmonitor with no item id to act on.
 	ErrNoItem = errors.New("arr: no item id")
 
 	// ErrNoPathMapping is a root folder unchanged by the instance's mappings, which on
 	// this cluster means four identical roots and no attribution (VERIFY.md, 16.2).
-	ErrNoPathMapping = errors.New("arr: instance has no path mapping for its root folder")
+	ErrNoPathMapping = fault.New(fault.ErrConflict, "arr", "instance has no path mapping for its root folder")
 )
 
 // StatusError is a non-2xx answer from an instance.

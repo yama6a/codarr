@@ -1,10 +1,11 @@
 package api
 
 import (
-	"context"
+	"net/http"
 
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/pkg/domain"
+	"github.com/yama6a/gokit/v3/httpserver"
 	"go.uber.org/zap"
 )
 
@@ -14,48 +15,55 @@ const MaxScanRateLimitFPS = 10_000
 
 // GetSettings returns the single settings row. Nothing here changes what gets
 // transcoded or to what; that is hard-coded (plan.md 3).
-func (s *Server) GetSettings(
-	ctx context.Context, _ gen.GetSettingsRequestObject,
-) (gen.GetSettingsResponseObject, error) {
-	current, err := s.store.GetSettings(ctx)
+func (s *Server) GetSettings(w http.ResponseWriter, r *http.Request) {
+	current, err := s.store.GetSettings(r.Context())
 	if err != nil {
-		return gen.GetSettingsdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.GetSettings200JSONResponse(settings(current)), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, settings(current))
 }
 
 // UpdateSettings replaces the row. queue_paused is deliberately not writable
 // here: pausing goes through the queue endpoints so the worker is woken.
-func (s *Server) UpdateSettings(
-	ctx context.Context, req gen.UpdateSettingsRequestObject,
-) (gen.UpdateSettingsResponseObject, error) {
-	if req.Body == nil {
-		return gen.UpdateSettingsdefaultJSONResponse(s.fail(badRequest("a settings body is required"))), nil
+func (s *Server) UpdateSettings(w http.ResponseWriter, r *http.Request) {
+	var body gen.SettingsUpdate
+	if !httpserver.ReadJSON(w, r, s.log, &body, httpserver.Lenient) {
+		return
 	}
 
-	current, err := s.store.GetSettings(ctx)
+	current, err := s.store.GetSettings(r.Context())
 	if err != nil {
-		return gen.UpdateSettingsdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	updated, err := applySettings(current, *req.Body)
+	updated, err := applySettings(current, body)
 	if err != nil {
-		return gen.UpdateSettingsdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	if err := s.store.UpdateSettings(ctx, updated); err != nil {
-		return gen.UpdateSettingsdefaultJSONResponse(s.fail(err)), nil
+	if err := s.store.UpdateSettings(r.Context(), updated); err != nil {
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	stored, err := s.store.GetSettings(ctx)
+	stored, err := s.store.GetSettings(r.Context())
 	if err != nil {
-		return gen.UpdateSettingsdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
 	s.warnRestartRequired(current, stored)
 
-	return gen.UpdateSettings200JSONResponse(settings(stored)), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, settings(stored))
 }
 
 // Both are fixed at construction in cmd/codarr: the temp dir is read inside the

@@ -9,6 +9,7 @@ import (
 	"github.com/yama6a/codarr/internal/ffprobe"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/promote"
+	"github.com/yama6a/gokit/v3/fault"
 )
 
 // ErrCancelled is what a job that was cancelled from the UI returns. It is not
@@ -17,11 +18,11 @@ var ErrCancelled = errors.New("job: cancelled")
 
 // ErrNotRunning is returned when a cancel names a job the worker is not
 // running and the store will not move either.
-var ErrNotRunning = errors.New("job: not the running job")
+var ErrNotRunning = fault.New(fault.ErrConflict, "job", "not the running job")
 
 // ErrConfirmationRequired is returned when a bulk operation that destroys files
 // is called without confirmation. plan.md 15.5 makes the confirmation mandatory.
-var ErrConfirmationRequired = errors.New("job: the operation is irreversible and was not confirmed")
+var ErrConfirmationRequired = fault.New(fault.ErrMalformed, "job", "the operation is irreversible and was not confirmed")
 
 // Error is both halves of plan.md 19.1, a code and a message; a failed job
 // without both is a bug, so every failing path goes through this type.

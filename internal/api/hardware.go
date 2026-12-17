@@ -1,36 +1,37 @@
 package api
 
 import (
-	"context"
+	"net/http"
 
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/decide"
 	"github.com/yama6a/codarr/internal/hardware"
+	"github.com/yama6a/gokit/v3/httpserver"
 )
 
 // GetHardware is cache-first: re-probing on every read burns the whole ffmpeg matrix for
 // an answer already in SQLite, so only the button forces a fresh run (plan.md 10.1).
-func (s *Server) GetHardware(
-	ctx context.Context, _ gen.GetHardwareRequestObject,
-) (gen.GetHardwareResponseObject, error) {
-	caps, err := s.hardware.Capabilities(ctx)
+func (s *Server) GetHardware(w http.ResponseWriter, r *http.Request) {
+	caps, err := s.hardware.Capabilities(r.Context())
 	if err != nil {
-		return gen.GetHardwaredefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.GetHardware200JSONResponse(hardwareView(caps)), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, hardwareView(caps))
 }
 
 // ProbeHardware re-runs the whole matrix now, replacing the cache.
-func (s *Server) ProbeHardware(
-	ctx context.Context, _ gen.ProbeHardwareRequestObject,
-) (gen.ProbeHardwareResponseObject, error) {
-	caps, err := s.hardware.Probe(ctx)
+func (s *Server) ProbeHardware(w http.ResponseWriter, r *http.Request) {
+	caps, err := s.hardware.Probe(r.Context())
 	if err != nil {
-		return gen.ProbeHardwaredefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.ProbeHardware200JSONResponse(hardwareView(caps)), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, hardwareView(caps))
 }
 
 func hardwareView(caps hardware.Capabilities) gen.Hardware {

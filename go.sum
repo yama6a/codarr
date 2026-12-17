@@ -94,8 +94,8 @@ github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWD
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/theory/jsonpath v0.20.0 h1:aaCHmrs+cJ9EddTBWCbislOpFl/DUOiD4yUDKvfIFy8=
 github.com/theory/jsonpath v0.20.0/go.mod h1:Nit3A9Rdrcwjdpv7MamsDzAqwcbz1UjD8/QK0XC3DN4=
-github.com/yama6a/gokit/v2 v2.20.0 h1:jGCLJ7uuFhOMNIhBmuM58dXxiRQNVbR+zpzEgMjzf9o=
-github.com/yama6a/gokit/v2 v2.20.0/go.mod h1:zEoPru4CzLpxGHcyrmUREeiWlVChxful/uWVfS8FW8E=
+github.com/yama6a/gokit/v3 v3.0.0 h1:oIqsYnNVB6iJ+8XfZ//9oxZkyBf+7pqF3cEmleM6RT8=
+github.com/yama6a/gokit/v3 v3.0.0/go.mod h1:lIFb94Nkop9C6tTgdh8AZBMB/HUGqfxddec3A1TIAnU=
 github.com/zeebo/xxh3 v1.2.1 h1:67W18w/+gLuaatnXntsbCnNXSPlVvsZ3IA1psG2Yea8=
 github.com/zeebo/xxh3 v1.2.1/go.mod h1:Ixz7D6573Znr/qeF4abgw0rLO/D2WsgAjKl9Z1IwJak=
 go.uber.org/goleak v1.3.0 h1:2K3zAYmnTNqV73imy9J1T3WC+gmCePx2hEGkimedGto=

@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"github.com/yama6a/codarr/internal/plex"
-	"github.com/yama6a/gokit/v2/fakehttp"
+	"github.com/yama6a/gokit/v3/fakehttp"
 )
 
 const moviePath = "/media/yama/movies/Arrival (2016)/Arrival (2016) Bluray-1080p.mkv"

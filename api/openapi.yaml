@@ -52,7 +52,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/ready:
     get:
@@ -73,7 +73,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Readiness'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/version:
     get:
@@ -88,7 +88,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Version'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/policy:
     get:
@@ -106,7 +106,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Policy'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/settings:
     get:
@@ -121,7 +121,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Settings'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
     put:
       operationId: updateSettings
       tags: [settings]
@@ -140,7 +140,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Settings'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/plex:
     get:
@@ -155,7 +155,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlexConfig'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
     put:
       operationId: updatePlex
       tags: [plex]
@@ -174,7 +174,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlexConfig'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/plex/test:
     post:
@@ -191,7 +191,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TestResult'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/plex/libraries:
     get:
@@ -208,7 +208,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/PlexLibrary'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/plex/resolve-path:
     post:
@@ -229,7 +229,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ResolvePathResult'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/plex/auth/start:
     post:
@@ -248,7 +248,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlexAuthStart'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/plex/auth/poll/{pin_id}:
     get:
@@ -267,7 +267,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlexAuthPoll'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/arr:
     get:
@@ -284,7 +284,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/ArrInstance'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
     post:
       operationId: createArrInstance
       tags: [arr]
@@ -304,7 +304,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ArrInstance'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/arr/{id}:
     get:
@@ -320,7 +320,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ArrInstance'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
     put:
       operationId: updateArrInstance
       tags: [arr]
@@ -340,7 +340,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ArrInstance'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
     delete:
       operationId: deleteArrInstance
       tags: [arr]
@@ -353,7 +353,7 @@ paths:
         '204':
           description: Deleted.
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/arr/{id}/test:
     post:
@@ -370,7 +370,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TestResult'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/arr/{id}/rootfolders:
     get:
@@ -390,7 +390,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/ArrRootFolder'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/arr/{id}/import-roots:
     post:
@@ -411,7 +411,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ImportRootsResult'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/roots:
     get:
@@ -430,7 +430,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/RootList'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
     post:
       operationId: createRoot
       tags: [roots]
@@ -450,7 +450,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Root'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/roots/{id}:
     delete:
@@ -463,7 +463,7 @@ paths:
         '204':
           description: Deleted.
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/roots/{id}/scan:
     post:
@@ -480,7 +480,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ScanStarted'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/media:
     get:
@@ -542,7 +542,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/MediaPage'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/media/{id}:
     get:
@@ -559,7 +559,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/MediaDetail'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/media/{id}/analyze:
     post:
@@ -577,7 +577,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/MediaDetail'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/media/{id}/queue:
     post:
@@ -597,7 +597,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/EnqueueResult'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/media/{id}/ignore:
     post:
@@ -614,7 +614,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/MediaDetail'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
     delete:
       operationId: unignoreMediaFile
       tags: [media]
@@ -629,7 +629,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/MediaDetail'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/media/recheck-all:
     post:
@@ -654,7 +654,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/RecheckResult'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/media/recheck-selected:
     post:
@@ -678,7 +678,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/RecheckResult'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/media/{id}/verify-integrity:
     post:
@@ -699,7 +699,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/IntegrityResult'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/media/verify-integrity:
     post:
@@ -720,7 +720,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/IntegrityBulkResult'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/space-sweep/preview:
     post:
@@ -739,7 +739,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/SpaceSweepPreview'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/space-sweep/run:
     post:
@@ -764,7 +764,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/SpaceSweepRunResult'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/jobs:
     get:
@@ -803,7 +803,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/JobPage'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/jobs/{id}:
     get:
@@ -825,7 +825,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Job'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/jobs/{id}/cancel:
     post:
@@ -845,7 +845,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Job'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/jobs/{id}/restart:
     post:
@@ -865,7 +865,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Job'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/queue:
     get:
@@ -880,7 +880,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/QueueState'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/queue/pause:
     post:
@@ -896,7 +896,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/QueueState'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/queue/resume:
     post:
@@ -911,7 +911,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/QueueState'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/hardware:
     get:
@@ -926,7 +926,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Hardware'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/hardware/probe:
     post:
@@ -947,7 +947,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Hardware'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/webhook/{webhook_id}:
     post:
@@ -982,7 +982,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/WebhookAck'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/stats:
     get:
@@ -997,7 +997,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Stats'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/events:
     get:
@@ -1046,7 +1046,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/EventPage'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/completions:
     get:
@@ -1079,7 +1079,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CompletionPage'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
   /api/dashboard:
     get:
@@ -1099,7 +1099,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Dashboard'
         default:
-          $ref: '#/components/responses/Error'
+          $ref: '#/components/responses/Problem'
 
 components:
   parameters:
@@ -1120,28 +1120,46 @@ components:
         format: int64
 
   responses:
-    Error:
+    Problem:
       description: |
         Any failure. 400 for a malformed request or an unconfirmed destructive
         operation, 404 for an unknown id, 409 for a conflicting state, 502 when
-        a downstream Plex or *arr call fails, 500 otherwise.
+        a downstream Plex or *arr call fails, 503 when the request ran out of
+        time, 500 otherwise.
       content:
-        application/json:
+        application/problem+json:
           schema:
-            $ref: '#/components/schemas/Error'
+            $ref: '#/components/schemas/Problem'
 
   schemas:
-    Error:
+    Problem:
       type: object
-      required: [error, message]
+      description: RFC 9457 problem details.
+      required: [type, title, status, detail, instance, code]
       properties:
-        error:
+        type:
           type: string
-          description: Stable machine-readable code, snake_case.
+          example: about:blank
+        title:
+          type: string
+          example: Not Found
+        status:
+          type: integer
+          example: 404
+        detail:
+          type: string
+          nullable: true
+          description: Human-readable detail, specific enough to act on. Null on a 500.
+        instance:
+          type: string
+          nullable: true
+          description: The request path.
+          example: /api/jobs/4
+        code:
+          type: string
+          nullable: true
+          description: Stable machine-readable code, snake_case. Null for a failure without a code, such as a 500.
           example: not_found
-        message:
-          type: string
-          description: Human-readable detail, specific enough to act on.
 
     Health:
       type: object

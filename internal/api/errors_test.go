@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -21,15 +22,18 @@ import (
 	"github.com/yama6a/codarr/internal/plex"
 )
 
-func requireError(t *testing.T, rec *httptest.ResponseRecorder, status int, code, message string) {
+func requireProblem(t *testing.T, rec *httptest.ResponseRecorder, want gen.Problem) {
 	t.Helper()
 
-	require.Equal(t, status, rec.Code, rec.Body.String())
-	require.Equal(t, "application/json", rec.Header().Get("Content-Type"))
+	want.Type = "about:blank"
+	want.Title = http.StatusText(want.Status)
 
-	want, err := json.Marshal(map[string]any{"error": code, "message": message})
+	require.Equal(t, want.Status, rec.Code, rec.Body.String())
+	require.Equal(t, "application/problem+json", rec.Header().Get("Content-Type"))
+
+	body, err := json.Marshal(want)
 	require.NoError(t, err)
-	require.JSONEq(t, string(want), rec.Body.String())
+	require.JSONEq(t, string(body), rec.Body.String())
 }
 
 func TestErrors_AnswerAStatusACodeAndTheWholeErrorText(t *testing.T) {
@@ -69,7 +73,9 @@ func TestErrors_AnswerAStatusACodeAndTheWholeErrorText(t *testing.T) {
 			cause := fmt.Errorf("%w: radarr-4k: /media/movies/a.mkv", tc.err)
 			h.store.GetJobFunc = func(context.Context, int64) (domain.Job, error) { return domain.Job{}, cause }
 
-			requireError(t, h.do(t, "GET", "/api/jobs/4", nil), tc.status, tc.code, "get job 4: "+cause.Error())
+			requireProblem(t, h.do(t, "GET", "/api/jobs/4", nil), gen.Problem{
+				Status: tc.status, Code: &tc.code, Detail: new("get job 4: " + cause.Error()), Instance: new("/api/jobs/4"),
+			})
 		})
 	}
 }
@@ -86,8 +92,12 @@ func TestErrors_AStatusErrorNamesTheInstanceAndItsAnswer(t *testing.T) {
 		}
 	}
 
-	requireError(t, h.do(t, "GET", "/api/arr/1/rootfolders", nil), 502, "upstream_error",
-		"list root folders: radarr-4k: GET /api/v3/rootfolder: 500 Internal Server Error: database is locked")
+	requireProblem(t, h.do(t, "GET", "/api/arr/1/rootfolders", nil), gen.Problem{
+		Status:   502,
+		Code:     new("upstream_error"),
+		Detail:   new("list root folders: radarr-4k: GET /api/v3/rootfolder: 500 Internal Server Error: database is locked"),
+		Instance: new("/api/arr/1/rootfolders"),
+	})
 }
 
 func TestErrors_AnUnknownErrorHidesItsText(t *testing.T) {
@@ -96,7 +106,7 @@ func TestErrors_AnUnknownErrorHidesItsText(t *testing.T) {
 	h := newHarness(t)
 	h.store.GetJobFunc = func(context.Context, int64) (domain.Job, error) { return domain.Job{}, errUnreadable }
 
-	requireError(t, h.do(t, "GET", "/api/jobs/4", nil), 500, "internal_error", "internal error")
+	requireProblem(t, h.do(t, "GET", "/api/jobs/4", nil), gen.Problem{Status: 500, Instance: new("/api/jobs/4")})
 }
 
 func TestErrors_OnlyAServerFaultIsLoggedAndCounted(t *testing.T) {
@@ -108,8 +118,8 @@ func TestErrors_OnlyAServerFaultIsLoggedAndCounted(t *testing.T) {
 		code  string
 	}{
 		"not found":    {err: store.ErrNotFound},
-		"upstream":     {err: plex.ErrUnreadable, level: zap.ErrorLevel, code: "upstream_error"},
-		"deadline":     {err: context.DeadlineExceeded, level: zap.ErrorLevel, code: "cancelled"},
+		"upstream":     {err: plex.ErrUnreadable, level: zap.WarnLevel, code: "upstream_error"},
+		"deadline":     {err: context.DeadlineExceeded, level: zap.WarnLevel, code: "cancelled"},
 		"server fault": {err: errUnreadable, level: zap.ErrorLevel, code: "internal_error"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -130,7 +140,7 @@ func TestErrors_OnlyAServerFaultIsLoggedAndCounted(t *testing.T) {
 			logged := h.logs.FilterMessage("request failed").All()
 			require.Len(t, logged, 1)
 			require.Equal(t, tc.level, logged[0].Level)
-			require.Equal(t, "get job 4: "+tc.err.Error(), logged[0].ContextMap()["error"])
+			require.Contains(t, logged[0].ContextMap()["error"], "get job 4: "+tc.err.Error())
 			require.Len(t, h.metrics.ErrorCalls(), 1)
 			require.Equal(t, tc.code, h.metrics.ErrorCalls()[0].Category)
 		})
@@ -199,7 +209,9 @@ func TestErrors_KeepTheMessageAHandlerWrites(t *testing.T) {
 
 			method, target, body := tc.request(tc.path)
 
-			requireError(t, h.do(t, method, target, body), tc.status, tc.code, tc.message)
+			requireProblem(t, h.do(t, method, target, body), gen.Problem{
+				Status: tc.status, Code: &tc.code, Detail: &tc.message, Instance: &target,
+			})
 		})
 	}
 }
@@ -210,7 +222,12 @@ func TestErrors_PollWithoutAPINFlowIsAConflict(t *testing.T) {
 	h := newHarness(t)
 	withPlexConfig(h.store, &domain.PlexConfig{})
 
-	requireError(t, h.do(t, "GET", "/api/plex/auth/poll/99", nil), 409, "no_pin_flow", "no PIN flow has been started")
+	requireProblem(t, h.do(t, "GET", "/api/plex/auth/poll/99", nil), gen.Problem{
+		Status:   409,
+		Code:     new("no_pin_flow"),
+		Detail:   new("no PIN flow has been started"),
+		Instance: new("/api/plex/auth/poll/99"),
+	})
 }
 
 func TestErrors_AParameterThatDoesNotBindIs400(t *testing.T) {
@@ -223,7 +240,7 @@ func TestErrors_AParameterThatDoesNotBindIs400(t *testing.T) {
 			rec := newHarness(t).do(t, "GET", path, nil)
 
 			require.Equal(t, 400, rec.Code, rec.Body.String())
-			require.Equal(t, "text/plain; charset=utf-8", rec.Header().Get("Content-Type"))
+			require.Equal(t, "application/problem+json", rec.Header().Get("Content-Type"))
 		})
 	}
 }
@@ -257,7 +274,7 @@ func TestErrors_AMissingOrBrokenBodyIs400(t *testing.T) {
 				h.handler.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), method, path, strings.NewReader(body)))
 
 				require.Equal(t, 400, rec.Code, rec.Body.String())
-				require.Equal(t, "text/plain; charset=utf-8", rec.Header().Get("Content-Type"))
+				require.Equal(t, "application/problem+json", rec.Header().Get("Content-Type"))
 			})
 		}
 	}
@@ -292,6 +309,11 @@ func TestVerifyMediaIntegrityBulk_AMissingRowIsReportedAndAPathOutsideTheRootsFa
 		CheckedAt: testNow, MediaFileId: 1, Message: "get media file 1: store: not found",
 	}}}, got)
 
-	requireError(t, h.do(t, "POST", "/api/media/verify-integrity", gen.VerifyIntegrityRequest{Ids: []int64{1, 2}}),
-		400, "path_outside_roots", "path /etc/passwd is not under any configured root")
+	rec := h.do(t, "POST", "/api/media/verify-integrity", gen.VerifyIntegrityRequest{Ids: []int64{1, 2}})
+	requireProblem(t, rec, gen.Problem{
+		Status:   400,
+		Code:     new("path_outside_roots"),
+		Detail:   new("path /etc/passwd is not under any configured root"),
+		Instance: new("/api/media/verify-integrity"),
+	})
 }

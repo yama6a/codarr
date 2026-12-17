@@ -116,7 +116,7 @@ func TestReceiveArrWebhook_DownloadCarriesThePathsAndEntityID(t *testing.T) {
 }
 
 // plan.md 13.1's field list is wrong for Rename: Radarr sends renamedMovieFiles with
-// previousPath and no movieFile, and the unknown fields survive the strict decode.
+// previousPath and no movieFile.
 func TestReceiveArrWebhook_RenameCarriesBothSidesOfThePath(t *testing.T) {
 	t.Parallel()
 
@@ -185,9 +185,9 @@ func TestReceiveArrWebhook_UnknownWebhookIDIs404(t *testing.T) {
 	h := newHarness(t)
 	withWebhookInstance(h, domain.FlavourRadarr)
 
-	body := decodeInto[gen.Error](t, h.do(t, "POST", "/api/webhook/nope",
+	body := decodeInto[gen.Problem](t, h.do(t, "POST", "/api/webhook/nope",
 		map[string]any{"eventType": "Test"}), 404)
 
-	require.Equal(t, "not_found", body.Error)
+	require.Equal(t, new("not_found"), body.Code)
 	require.Empty(t, h.webhooks.HandleCalls())
 }

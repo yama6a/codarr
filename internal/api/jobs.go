@@ -3,10 +3,12 @@ package api
 import (
 	"context"
 	"fmt"
+	"net/http"
 
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/store"
+	"github.com/yama6a/gokit/v3/httpserver"
 )
 
 // DashboardListSize bounds each list the dashboard shows. The queue is ordered,
@@ -15,109 +17,129 @@ const DashboardListSize = 25
 
 // ListJobs is the job history: terminal states newest finished first, the queue
 // in execution order.
-func (s *Server) ListJobs(ctx context.Context, req gen.ListJobsRequestObject) (gen.ListJobsResponseObject, error) {
-	limit, offset, pageNo, pageSize := page(req.Params.Page, req.Params.PageSize)
+func (s *Server) ListJobs(w http.ResponseWriter, r *http.Request, params gen.ListJobsParams) {
+	limit, offset, pageNo, pageSize := page(params.Page, params.PageSize)
 
-	filter := store.JobFilter{MediaFileID: req.Params.MediaFileId, Limit: limit, Offset: offset}
-	if req.Params.State != nil {
-		filter.State = []domain.JobState{domain.JobState(*req.Params.State)}
+	filter := store.JobFilter{MediaFileID: params.MediaFileId, Limit: limit, Offset: offset}
+	if params.State != nil {
+		filter.State = []domain.JobState{domain.JobState(*params.State)}
 	}
 
-	jobs, total, err := s.store.ListJobs(ctx, filter)
+	jobs, total, err := s.store.ListJobs(r.Context(), filter)
 	if err != nil {
-		return gen.ListJobsdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	items, err := s.jobSummaries(ctx, jobs)
+	items, err := s.jobSummaries(r.Context(), jobs)
 	if err != nil {
-		return gen.ListJobsdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.ListJobs200JSONResponse{Items: items, Page: pageNo, PageSize: pageSize, Total: total}, nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, gen.JobPage{Items: items, Page: pageNo, PageSize: pageSize, Total: total})
 }
 
 // GetJob is one job including its transform record, which is what the detail
 // modal renders for queued and completed items alike (plan.md 18.3).
-func (s *Server) GetJob(ctx context.Context, req gen.GetJobRequestObject) (gen.GetJobResponseObject, error) {
-	out, err := s.jobView(ctx, req.Id)
+func (s *Server) GetJob(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	out, err := s.jobView(r.Context(), id)
 	if err != nil {
-		return gen.GetJobdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.GetJob200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 // CancelJob cancels a queued or running job. The staging file is cleaned by the
 // queue; the job stays visible at the top of the list.
-func (s *Server) CancelJob(ctx context.Context, req gen.CancelJobRequestObject) (gen.CancelJobResponseObject, error) {
-	if err := s.queue.Cancel(ctx, req.Id); err != nil {
-		return gen.CancelJobdefaultJSONResponse(s.fail(err)), nil
+func (s *Server) CancelJob(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	if err := s.queue.Cancel(r.Context(), id); err != nil {
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	out, err := s.jobView(ctx, req.Id)
+	out, err := s.jobView(r.Context(), id)
 	if err != nil {
-		return gen.CancelJobdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.CancelJob200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 // RestartJob re-queues a cancelled or failed job ahead of everything already
 // queued, and resets the interruption counter (plan.md 19.2).
-func (s *Server) RestartJob(
-	ctx context.Context, req gen.RestartJobRequestObject,
-) (gen.RestartJobResponseObject, error) {
-	_, err := s.queue.Restart(ctx, req.Id)
+func (s *Server) RestartJob(w http.ResponseWriter, r *http.Request, id gen.ID) {
+	_, err := s.queue.Restart(r.Context(), id)
 	if err != nil {
-		return gen.RestartJobdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	out, err := s.jobView(ctx, req.Id)
+	out, err := s.jobView(r.Context(), id)
 	if err != nil {
-		return gen.RestartJobdefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.RestartJob200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 // GetQueue is the queue as the worker sees it.
-func (s *Server) GetQueue(ctx context.Context, _ gen.GetQueueRequestObject) (gen.GetQueueResponseObject, error) {
-	out, err := s.queueState(ctx)
+func (s *Server) GetQueue(w http.ResponseWriter, r *http.Request) {
+	out, err := s.queueState(r.Context())
 	if err != nil {
-		return gen.GetQueuedefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.GetQueue200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 // PauseQueue stops new jobs starting. A running job continues (plan.md 19).
-func (s *Server) PauseQueue(ctx context.Context, _ gen.PauseQueueRequestObject) (gen.PauseQueueResponseObject, error) {
-	if err := s.queue.Pause(ctx); err != nil {
-		return gen.PauseQueuedefaultJSONResponse(s.fail(err)), nil
+func (s *Server) PauseQueue(w http.ResponseWriter, r *http.Request) {
+	if err := s.queue.Pause(r.Context()); err != nil {
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	out, err := s.queueState(ctx)
+	out, err := s.queueState(r.Context())
 	if err != nil {
-		return gen.PauseQueuedefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.PauseQueue200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 // ResumeQueue starts consuming the queue again.
-func (s *Server) ResumeQueue(
-	ctx context.Context, _ gen.ResumeQueueRequestObject,
-) (gen.ResumeQueueResponseObject, error) {
-	if err := s.queue.Resume(ctx); err != nil {
-		return gen.ResumeQueuedefaultJSONResponse(s.fail(err)), nil
+func (s *Server) ResumeQueue(w http.ResponseWriter, r *http.Request) {
+	if err := s.queue.Resume(r.Context()); err != nil {
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	out, err := s.queueState(ctx)
+	out, err := s.queueState(r.Context())
 	if err != nil {
-		return gen.ResumeQueuedefaultJSONResponse(s.fail(err)), nil
+		s.writeError(w, r, err)
+
+		return
 	}
 
-	return gen.ResumeQueue200JSONResponse(out), nil
+	httpserver.WriteJSON(w, r, s.log, http.StatusOK, out)
 }
 
 func (s *Server) queueState(ctx context.Context) (gen.QueueState, error) {

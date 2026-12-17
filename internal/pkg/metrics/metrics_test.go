@@ -12,7 +12,7 @@ import (
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/metrics"
 	"github.com/yama6a/codarr/internal/pkg/store"
-	"github.com/yama6a/gokit/v2/jobmetrics"
+	"github.com/yama6a/gokit/v3/jobmetrics"
 	"go.uber.org/zap"
 )
 

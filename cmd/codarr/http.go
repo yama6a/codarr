@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -11,9 +10,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
-	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/web"
-	"github.com/yama6a/gokit/v2/httpserver"
+	"github.com/yama6a/gokit/v3/httpserver"
 	"go.uber.org/zap"
 	"golang.org/x/sync/errgroup"
 )
@@ -121,9 +119,11 @@ func (a *app) useMiddleware(r chi.Router) {
 // everything else is a client-side route the SPA resolves.
 func (a *app) notFound(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/api/") {
-		writeJSON(w, http.StatusNotFound, gen.Error{
-			Error:   "not_found",
-			Message: "no such endpoint: " + r.Method + " " + r.URL.Path,
+		httpserver.WriteProblem(w, httpserver.Problem{
+			Status:   http.StatusNotFound,
+			Detail:   "no such endpoint: " + r.Method + " " + r.URL.Path,
+			Code:     "not_found",
+			Instance: r.URL.Path,
 		})
 
 		return
@@ -147,15 +147,4 @@ func (a *app) requestLogger(next http.Handler) http.Handler {
 			zap.Int("status", wrapped.Status()),
 			zap.Duration("took", time.Since(started)))
 	})
-}
-
-func writeJSON(w http.ResponseWriter, status int, body gen.Error) {
-	raw, err := json.Marshal(body)
-	if err != nil {
-		raw = []byte(`{"error":"internal"}`)
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_, _ = w.Write(raw)
 }

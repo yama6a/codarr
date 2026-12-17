@@ -21,6 +21,7 @@ import (
 	"github.com/yama6a/codarr/internal/pkg/store"
 	"github.com/yama6a/codarr/internal/plex"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 )
 
 // The handler tests run against the generated router with moq'd services (plan.md 2.3),
@@ -41,11 +42,15 @@ type harness struct {
 	plexAuth *mock.PlexAuthMock
 	plex     *mock.PlexClientMock
 	arr      *mock.ArrClientMock
+	metrics  *mock.MetricsMock
+	logs     *observer.ObservedLogs
 	handler  http.Handler
 }
 
 func newHarness(t *testing.T) *harness {
 	t.Helper()
+
+	core, logs := observer.New(zap.DebugLevel)
 
 	h := &harness{
 		store:    &mock.StoreMock{},
@@ -60,6 +65,8 @@ func newHarness(t *testing.T) *harness {
 		plexAuth: &mock.PlexAuthMock{},
 		plex:     &mock.PlexClientMock{},
 		arr:      &mock.ArrClientMock{},
+		metrics:  &mock.MetricsMock{ErrorFunc: func(string) {}},
+		logs:     logs,
 	}
 
 	server := api.New(api.Deps{
@@ -77,9 +84,10 @@ func newHarness(t *testing.T) *harness {
 		ArrFactory: func(context.Context, domain.ArrInstance) (api.ArrClient, error) {
 			return h.arr, nil
 		},
-		Clock:  clock.NewFake(testNow),
-		Logger: zap.NewNop(),
-		Build:  api.Build{Version: "test", Commit: "abc123", GoVersion: "go1.27.0"},
+		Metrics: h.metrics,
+		Clock:   clock.NewFake(testNow),
+		Logger:  zap.New(core),
+		Build:   api.Build{Version: "test", Commit: "abc123", GoVersion: "go1.27.0"},
 	})
 
 	h.handler = server.Router(chi.NewRouter())

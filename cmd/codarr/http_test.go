@@ -9,6 +9,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/require"
+	"github.com/yama6a/codarr/internal/api"
+	"github.com/yama6a/codarr/internal/web"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
 )
@@ -32,6 +34,36 @@ func TestPanicStillLogsRequest(t *testing.T) {
 	require.Len(t, entries, 1)
 	require.Equal(t, zap.DebugLevel, entries[0].Level)
 	require.EqualValues(t, http.StatusInternalServerError, entries[0].ContextMap()["status"])
+}
+
+func TestRouter_OnlyAnUnknownAPIPathIsAnError(t *testing.T) {
+	t.Parallel()
+
+	a := &app{logger: zap.NewNop(), api: api.New(api.Deps{Logger: zap.NewNop()})}
+	router := a.router()
+
+	get := func(path string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil))
+
+		return rec
+	}
+
+	unknown := get("/api/nope")
+	require.Equal(t, http.StatusNotFound, unknown.Code)
+	require.Equal(t, "application/json", unknown.Header().Get("Content-Type"))
+	require.JSONEq(t, `{"error":"not_found","message":"no such endpoint: GET /api/nope"}`, unknown.Body.String())
+
+	// The embedded UI exists only after a frontend build, so the test compares with its handler.
+	ui := httptest.NewRecorder()
+	web.Handler().ServeHTTP(ui, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/library", nil))
+
+	for _, path := range []string{"/", "/library", "/api"} {
+		page := get(path)
+		require.Equal(t, ui.Code, page.Code, path)
+		require.Equal(t, ui.Header(), page.Header(), path)
+		require.Equal(t, ui.Body.String(), page.Body.String(), path)
+	}
 }
 
 func TestRunTasksFailureCancelsOthers(t *testing.T) {

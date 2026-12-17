@@ -45,6 +45,39 @@ func TestReceiveArrWebhook_TestEventAnswers200WithABody(t *testing.T) {
 	require.NotEmpty(t, got.Message)
 }
 
+func TestReceiveArrWebhook_AnUnknownFieldChangesNothing(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t)
+	withWebhookInstance(h, domain.FlavourRadarr)
+
+	var seen ingest.Event
+
+	h.webhooks.HandleFunc = func(_ context.Context, _ string, ev ingest.Event) (ingest.Ack, error) {
+		seen = ev
+
+		return ingest.Ack{Received: true, Message: "Codarr received the test from radarr-4k"}, nil
+	}
+
+	rec := h.do(t, "POST", "/api/webhook/hook-1", map[string]any{
+		"eventType":      "Test",
+		"instanceName":   "Radarr",
+		"applicationUrl": "",
+		"release":        map[string]any{"indexer": "Test Indexer", "size": 9999999},
+		"movie": map[string]any{
+			"id": 1, "title": "Test Title", "folderPath": `C:\testpath`, "tags": []string{"test-tag"},
+		},
+	})
+
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	require.JSONEq(t,
+		`{"job_id":null,"media_file_id":null,"message":"Codarr received the test from radarr-4k","received":true}`,
+		rec.Body.String())
+	require.Equal(t, ingest.Event{
+		Type: ingest.EventTest, EntityID: new(int64(1)), Title: "Test Title", FolderPath: `C:\testpath`,
+	}, seen)
+}
+
 func TestReceiveArrWebhook_DownloadCarriesThePathsAndEntityID(t *testing.T) {
 	t.Parallel()
 

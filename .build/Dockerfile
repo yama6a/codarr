@@ -1,7 +1,7 @@
 # --- frontend ---
 # Built here rather than on the runner: go:embed needs internal/web/dist populated before `go build`,
 # and this image is single-arch so there is nothing to share across platforms.
-FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS web
+FROM node:26-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS web
 # The repo layout is mirrored so vite's outDir of ../internal/web/dist lands where the build stage
 # expects it.
 WORKDIR /src/web
@@ -13,7 +13,7 @@ RUN npm run build
 # --- backend ---
 # Build runs on the builder's native arch and cross-compiles to the target (TARGETOS/TARGETARCH come
 # from buildx), so no QEMU emulation is needed.
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:e721a25341dede69b3663852da9a94e5e0fba7441ec4408b562b50aff5a41523 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS build
 ARG TARGETOS TARGETARCH
 # The release workflow passes the release version, the commit sha and the build time.
 # .dockerignore drops .git, so the binary cannot read them from VCS info.

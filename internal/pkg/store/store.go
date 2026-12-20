@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pontiki-ab/gokit/v3/fault"
 	"github.com/yama6a/codarr/internal/pkg/domain"
-	"github.com/yama6a/gokit/v3/fault"
 	"go.uber.org/zap"
 )
 

@@ -10,8 +10,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/pontiki-ab/gokit/v3/httpserver"
 	"github.com/yama6a/codarr/internal/web"
-	"github.com/yama6a/gokit/v3/httpserver"
 	"go.uber.org/zap"
 	"golang.org/x/sync/errgroup"
 )

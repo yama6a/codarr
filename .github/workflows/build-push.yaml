@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   build-push:
-    uses: yama6a/gha/.github/workflows/docker-build-release.yaml@v2
+    uses: pontiki-ab/gha/.github/workflows/docker-build-release.yaml@v2
     permissions:
       contents: write # required to create the GitHub release
       packages: write # required, or the image push fails with permission_denied
@@ -26,7 +26,7 @@ jobs:
 
   deploy:
     needs: build-push
-    uses: yama6a/gha/.github/workflows/deploy-gitops.yaml@v2
+    uses: pontiki-ab/gha/.github/workflows/deploy-gitops.yaml@v2
     permissions: {} # nothing from THIS repo is needed; DEPLOY_TOKEN carries the rights
     with:
       tag: ${{ needs.build-push.outputs.version }}

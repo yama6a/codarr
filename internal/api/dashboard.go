@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/pontiki-ab/gokit/v3/httpserver"
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/store"
-	"github.com/yama6a/gokit/v3/httpserver"
 )
 
 // CompatibilityTTL is how long the breakdown is reused: the per-reason counts read every

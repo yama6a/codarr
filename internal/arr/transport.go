@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pontiki-ab/gokit/v3/httpclient"
+	"github.com/pontiki-ab/gokit/v3/retryhttp"
 	"github.com/yama6a/codarr/internal/pkg/clock"
-	"github.com/yama6a/gokit/v3/httpclient"
-	"github.com/yama6a/gokit/v3/retryhttp"
 )
 
 // maxResponseBytes caps one answer. A whole movie resource is the largest thing

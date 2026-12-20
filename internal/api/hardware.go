@@ -3,10 +3,10 @@ package api
 import (
 	"net/http"
 
+	"github.com/pontiki-ab/gokit/v3/httpserver"
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/decide"
 	"github.com/yama6a/codarr/internal/hardware"
-	"github.com/yama6a/gokit/v3/httpserver"
 )
 
 // GetHardware is cache-first: re-probing on every read burns the whole ffmpeg matrix for

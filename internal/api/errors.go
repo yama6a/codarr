@@ -8,12 +8,12 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/pontiki-ab/gokit/v3/fault"
+	"github.com/pontiki-ab/gokit/v3/httpserver"
 	"github.com/yama6a/codarr/internal/arr"
 	"github.com/yama6a/codarr/internal/ingest"
 	"github.com/yama6a/codarr/internal/job"
 	"github.com/yama6a/codarr/internal/plex"
-	"github.com/yama6a/gokit/v3/fault"
-	"github.com/yama6a/gokit/v3/httpserver"
 	"go.uber.org/zap"
 )
 

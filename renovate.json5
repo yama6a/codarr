@@ -14,9 +14,9 @@
   // release, which the cluster only picks up when someone bumps the tag in offgrid-private.
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: [
-    "github>yama6a/gha:default.json5",
-    "github>yama6a/gha:go.json5",
-    "github>yama6a/gha:node.json5",
+    "github>pontiki-ab/gha:default.json5",
+    "github>pontiki-ab/gha:go.json5",
+    "github>pontiki-ab/gha:node.json5",
   ],
 
   packageRules: [

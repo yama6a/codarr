@@ -10,7 +10,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/yama6a/gokit/v3/flagenv"
+	"github.com/pontiki-ab/gokit/v3/flagenv"
 	"go.uber.org/zap"
 )
 

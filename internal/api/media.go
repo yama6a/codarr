@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/pontiki-ab/gokit/v3/httpserver"
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/store"
-	"github.com/yama6a/gokit/v3/httpserver"
 )
 
 // MaxSelectionSize bounds an explicit id list. Beyond it the UI is expected to

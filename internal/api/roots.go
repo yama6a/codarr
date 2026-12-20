@@ -4,10 +4,10 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/pontiki-ab/gokit/v3/httpserver"
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/pathmap"
-	"github.com/yama6a/gokit/v3/httpserver"
 	"go.uber.org/zap"
 )
 

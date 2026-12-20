@@ -9,8 +9,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
+	"github.com/pontiki-ab/gokit/v3/promreg"
 	"github.com/yama6a/codarr/internal/pkg/domain"
-	"github.com/yama6a/gokit/v3/promreg"
 )
 
 // Namespace prefixes every series.

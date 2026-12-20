@@ -5,11 +5,11 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/pontiki-ab/gokit/v3/fault"
 	"github.com/yama6a/codarr/internal/ffmpeg"
 	"github.com/yama6a/codarr/internal/ffprobe"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/promote"
-	"github.com/yama6a/gokit/v3/fault"
 )
 
 // ErrCancelled is what a job that was cancelled from the UI returns. It is not

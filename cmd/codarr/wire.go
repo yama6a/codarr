@@ -7,6 +7,7 @@ import (
 	"runtime/debug"
 	"time"
 
+	"github.com/pontiki-ab/gokit/v3/jobmetrics"
 	"github.com/yama6a/codarr/internal/api"
 	"github.com/yama6a/codarr/internal/arr"
 	"github.com/yama6a/codarr/internal/decide"
@@ -24,7 +25,6 @@ import (
 	"github.com/yama6a/codarr/internal/pkg/store"
 	"github.com/yama6a/codarr/internal/plex"
 	"github.com/yama6a/codarr/internal/promote"
-	"github.com/yama6a/gokit/v3/jobmetrics"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )

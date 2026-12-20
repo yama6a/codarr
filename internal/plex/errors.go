@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/yama6a/gokit/v3/fault"
+	"github.com/pontiki-ab/gokit/v3/fault"
 )
 
 var (

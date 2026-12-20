@@ -2,9 +2,9 @@ MAIN_PKG=./cmd/codarr
 BINARY=codarr
 
 GO_LINT_CONFIG     ?= .build/golangci.yaml
-CANONICAL_LINT_URL := https://raw.githubusercontent.com/yama6a/gha/v2/.golangci.yaml
-GOVULNCHECK_URL    := https://raw.githubusercontent.com/yama6a/gha/v2/scripts/govulncheck.sh
-OPENAPI_REQ_URL    := https://raw.githubusercontent.com/yama6a/gha/v2/scripts/openapi-required.sh
+CANONICAL_LINT_URL := https://raw.githubusercontent.com/pontiki-ab/gha/v2/.golangci.yaml
+GOVULNCHECK_URL    := https://raw.githubusercontent.com/pontiki-ab/gha/v2/scripts/govulncheck.sh
+OPENAPI_REQ_URL    := https://raw.githubusercontent.com/pontiki-ab/gha/v2/scripts/openapi-required.sh
 IMAGE              ?= ghcr.io/yama6a/codarr
 VERSION            ?= dev
 

@@ -7,12 +7,12 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/pontiki-ab/gokit/v3/jobmetrics"
 	"github.com/stretchr/testify/require"
 	"github.com/yama6a/codarr/internal/pkg/clock"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/metrics"
 	"github.com/yama6a/codarr/internal/pkg/store"
-	"github.com/yama6a/gokit/v3/jobmetrics"
 	"go.uber.org/zap"
 )
 

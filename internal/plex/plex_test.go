@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pontiki-ab/gokit/v3/fakehttp"
 	"github.com/stretchr/testify/require"
 	"github.com/yama6a/codarr/internal/pkg/clock"
 	"github.com/yama6a/codarr/internal/plex"
-	"github.com/yama6a/gokit/v3/fakehttp"
 	"go.uber.org/zap"
 )
 

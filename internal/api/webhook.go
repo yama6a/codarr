@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/pontiki-ab/gokit/v3/httpserver"
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/arr"
 	"github.com/yama6a/codarr/internal/ingest"
 	"github.com/yama6a/codarr/internal/pkg/domain"
-	"github.com/yama6a/gokit/v3/httpserver"
 )
 
 // ReceiveArrWebhook is the receiver for one instance's Connect webhook.

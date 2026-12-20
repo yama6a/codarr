@@ -5,10 +5,10 @@ import (
 	"errors"
 	"time"
 
+	"github.com/pontiki-ab/gokit/v3/jobmetrics"
 	"github.com/yama6a/codarr/internal/pkg/clock"
 	"github.com/yama6a/codarr/internal/pkg/domain"
 	"github.com/yama6a/codarr/internal/pkg/store"
-	"github.com/yama6a/gokit/v3/jobmetrics"
 	"go.uber.org/zap"
 )
 

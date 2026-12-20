@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/pontiki-ab/gokit/v3/fault"
 	"github.com/yama6a/codarr/internal/pkg/pathmap"
-	"github.com/yama6a/gokit/v3/fault"
 )
 
 // Path validation is input validation, not authorisation: plan.md 21 forbids an auth

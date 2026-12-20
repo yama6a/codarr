@@ -12,7 +12,7 @@ This file covers how the repo is built, not what it does.
 - **Logging**: `go.uber.org/zap` with typed fields, JSON to stdout, plus a sink into the `events` table
 - **Mocks**: `matryer/moq`
 - **Frontend**: Vite + React 19 + TypeScript + Tailwind v4, embedded via `go:embed`
-- **Linting**: golangci-lint v2, the shared config from yama6a/gha with `.golangci.local.yaml` merged over it
+- **Linting**: golangci-lint v2, the shared config from pontiki-ab/gha with `.golangci.local.yaml` merged over it
 
 ## Project structure
 

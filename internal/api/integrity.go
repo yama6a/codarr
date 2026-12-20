@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/pontiki-ab/gokit/v3/fault"
+	"github.com/pontiki-ab/gokit/v3/httpserver"
 	gen "github.com/yama6a/codarr/api"
 	"github.com/yama6a/codarr/internal/pkg/domain"
-	"github.com/yama6a/gokit/v3/fault"
-	"github.com/yama6a/gokit/v3/httpserver"
 )
 
 // Provenance is derived from the fingerprints and never set by a user, so these

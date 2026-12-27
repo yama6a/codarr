@@ -19,6 +19,6 @@ permissions:
 
 jobs:
   go:
-    uses: pontiki-ab/gha/.github/workflows/go-ci.yaml@v2
+    uses: pontiki-ab/gha/.github/workflows/go-ci.yaml@360f8fbe04454d21779953298149d9864905bc27 # v2
     with:
       mode: warm-cache

@@ -14,11 +14,11 @@ permissions:
 
 jobs:
   go:
-    uses: pontiki-ab/gha/.github/workflows/go-ci.yaml@v2
+    uses: pontiki-ab/gha/.github/workflows/go-ci.yaml@173eda1bef84f8de9c91305de587ab16fd5c02f4 # v2.3.0
     with:
       openapi-required: true
 
   node:
-    uses: pontiki-ab/gha/.github/workflows/node-ci.yaml@v2
+    uses: pontiki-ab/gha/.github/workflows/node-ci.yaml@173eda1bef84f8de9c91305de587ab16fd5c02f4 # v2.3.0
     with:
       working-directory: web

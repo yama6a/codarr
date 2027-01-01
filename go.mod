@@ -6,7 +6,7 @@ require (
 	github.com/getkin/kin-openapi v0.154.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/oapi-codegen/runtime v1.11.0
-	github.com/pontiki-ab/gokit/v3 v3.2.8
+	github.com/pontiki-ab/gokit/v3 v3.2.9
 	github.com/prometheus/client_golang v1.25.0
 	github.com/rubenv/sql-migrate v1.8.1
 	github.com/stretchr/testify v1.12.1

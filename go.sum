@@ -69,8 +69,8 @@ github.com/pandatix/go-abnf v0.6.0/go.mod h1:AE0KD3/VNoCjGzc1gqetRKshbI4SYErXQ/8
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2 h1:Jamvg5psRIccs7FGNTlIRMkT8wgtp5eCXdBlqhYGL6U=
 github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
-github.com/pontiki-ab/gokit/v3 v3.2.8 h1:pe4RP5+hH1jGuSX/UHh4phTC9p8BXSrtRPPvEkzPF+Q=
-github.com/pontiki-ab/gokit/v3 v3.2.8/go.mod h1:ibhJ2TUICx7UwS0zn+gNdEqwYPql4e02bhom0wJlZik=
+github.com/pontiki-ab/gokit/v3 v3.2.9 h1:Ei2FwbD65EYORNMD5bxdIWiNMs9X2Pb0CwCZ8LP++f0=
+github.com/pontiki-ab/gokit/v3 v3.2.9/go.mod h1:ibhJ2TUICx7UwS0zn+gNdEqwYPql4e02bhom0wJlZik=
 github.com/poy/onpar v1.1.2 h1:QaNrNiZx0+Nar5dLgTVp5mXkyoVFIbepjyEoGSnhbAY=
 github.com/poy/onpar v1.1.2/go.mod h1:6X8FLNoxyr9kkmnlqpK6LSoiOtrO6MICtWwEuWkLjzg=
 github.com/prometheus/client_golang v1.25.0 h1:cDtW1TcFsMi1RJc8khwCKB4VhzwV04aKqbYtNOXuiK0=

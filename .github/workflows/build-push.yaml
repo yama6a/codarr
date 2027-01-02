@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   build-push:
-    uses: pontiki-ab/gha/.github/workflows/docker-build-release.yaml@d59508917d76902d0c5070d67d70511749bb2b8c # v2.12.0
+    uses: pontiki-ab/gha/.github/workflows/docker-build-release.yaml@830c19c821b243da10277b22b9edc3fffa51113a # v2.15.0
     permissions:
       contents: write # required to create the GitHub release
       packages: write # required, or the image push fails with permission_denied
@@ -26,7 +26,7 @@ jobs:
 
   deploy:
     needs: build-push
-    uses: pontiki-ab/gha/.github/workflows/deploy-gitops.yaml@d59508917d76902d0c5070d67d70511749bb2b8c # v2.12.0
+    uses: pontiki-ab/gha/.github/workflows/deploy-gitops.yaml@830c19c821b243da10277b22b9edc3fffa51113a # v2.15.0
     permissions: {} # nothing from THIS repo is needed; DEPLOY_TOKEN carries the rights
     with:
       tag: ${{ needs.build-push.outputs.version }}
